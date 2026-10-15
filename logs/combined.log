@@ -1,0 +1,12 @@
+{"level":"info","message":"Dossier créé: /home/jjc/Documents/Projects/DICSpecial/backend/data","timestamp":"2026-10-15 10:44:19.154"}
+{"level":"info","message":"Dossier créé: /home/jjc/Documents/Projects/DICSpecial/backend/run","timestamp":"2026-10-15 10:44:19.166"}
+{"level":"info","message":"Dossier créé: ./uploads","timestamp":"2026-10-15 10:44:19.168"}
+{"level":"info","message":"Dossier créé: uploads/avatars","timestamp":"2026-10-15 10:44:19.176"}
+{"level":"info","message":"Dossier créé: uploads/logos","timestamp":"2026-10-15 10:44:19.182"}
+{"level":"info","message":"Dossier créé: uploads/submissions","timestamp":"2026-10-15 10:44:19.183"}
+{"level":"info","message":"Dossier créé: uploads/sites","timestamp":"2026-10-15 10:44:19.184"}
+{"level":"info","message":"🚀 Serveur CTF démarré sur http://0.0.0.0:3000","timestamp":"2026-10-15 10:44:19.237"}
+{"level":"info","message":"Environnement: production","timestamp":"2026-10-15 10:44:19.238"}
+{"level":"info","message":"État CTF par défaut: paused","timestamp":"2026-10-15 10:44:19.241"}
+{"duration":"7ms","ip":"127.0.0.1","level":"info","message":"← GET /api/v1/health 200","method":"GET","status":200,"timestamp":"2026-10-15 10:44:37.524","url":"/api/v1/health"}
+{"level":"info","message":"Signal SIGINT reçu. Arrêt en cours...","timestamp":"2026-10-15 10:44:57.996"}
