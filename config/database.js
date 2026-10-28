@@ -80,7 +80,7 @@ async function seedInitialData() {
     logger.info(`✓ Admin créé: ${config.admin.username}`);
 
     const defaults = [
-        { key: 'platformName', value: 'CTF-AirGapped', type: 'string', description: 'Nom de la plateforme' },
+        { key: 'platformName', value: 'CTF-Lab', type: 'string', description: 'Nom de la plateforme' },
         { key: 'ctfState', value: config.ctf.defaultState, type: 'string', description: 'État du CTF' },
         { key: 'scoreboardFrozen', value: 'false', type: 'boolean', description: 'Scoreboard gelé' },
         { key: 'maxMembersPerTeam', value: String(config.ctf.defaultMaxMembersPerTeam), type: 'number', description: 'Max membres par équipe' },

@@ -1,10 +1,21 @@
+/**
+ * ============================================
+ * CONFIGURATION REDIS — Client & Health Check
+ * ============================================
+ * Gère la connexion au serveur Redis avec
+ * reconnexion automatique et monitoring.
+ */
+
 const { createClient } = require('redis');
 const config = require('./index');
-const logger = require('../lib/logger');
+const logger = require('../lib/logger'); // ✅ CORRIGÉ : était './logger'
 
 let redisClient = null;
 let isConnected = false;
 
+/**
+ * Initialise le client Redis
+ */
 async function initRedis() {
     if (redisClient) return redisClient;
 
@@ -24,12 +35,34 @@ async function initRedis() {
         },
     });
 
-    redisClient.on('connect', () => { logger.info('✓ Redis connecté'); isConnected = true; });
-    redisClient.on('ready', () => { logger.debug('Redis prêt'); });
-    redisClient.on('error', (err) => { logger.error('Erreur Redis', { error: err.message }); isConnected = false; });
-    redisClient.on('reconnecting', () => { logger.warn('Redis: reconnexion en cours...'); isConnected = false; });
-    redisClient.on('end', () => { logger.warn('Redis: connexion fermée'); isConnected = false; });
+    // ============================================
+    // ÉVÉNEMENTS
+    // ============================================
+    redisClient.on('connect', () => {
+        logger.info('✓ Redis connecté');
+        isConnected = true;
+    });
 
+    redisClient.on('ready', () => {
+        logger.debug('Redis prêt');
+    });
+
+    redisClient.on('error', (err) => {
+        logger.error('Erreur Redis', { error: err.message });
+        isConnected = false;
+    });
+
+    redisClient.on('reconnecting', () => {
+        logger.warn('Redis: reconnexion en cours...');
+        isConnected = false;
+    });
+
+    redisClient.on('end', () => {
+        logger.warn('Redis: connexion fermée');
+        isConnected = false;
+    });
+
+    // Connexion
     try {
         await redisClient.connect();
         return redisClient;
@@ -39,6 +72,9 @@ async function initRedis() {
     }
 }
 
+/**
+ * Récupère le client Redis
+ */
 function getRedisClient() {
     if (!redisClient || !isConnected) {
         throw new Error('Redis non initialisé ou déconnecté');
@@ -46,6 +82,9 @@ function getRedisClient() {
     return redisClient;
 }
 
+/**
+ * Ferme proprement la connexion
+ */
 async function closeRedis() {
     if (redisClient) {
         await redisClient.quit();
@@ -55,6 +94,9 @@ async function closeRedis() {
     }
 }
 
+/**
+ * Vérifie l'état de Redis (pour /health)
+ */
 async function checkRedisHealth() {
     try {
         const client = getRedisClient();
@@ -66,4 +108,9 @@ async function checkRedisHealth() {
     }
 }
 
-module.exports = { initRedis, getRedisClient, closeRedis, checkRedisHealth };
+module.exports = {
+    initRedis,
+    getRedisClient,
+    closeRedis,
+    checkRedisHealth,
+};

@@ -1,311 +1,275 @@
 const express = require('express');
 const router = express.Router();
 const multer = require('multer');
-const { body } = require('express-validator');
+const path = require('path');
+const fs = require('fs');
+const { body, query } = require('express-validator');
 
-const { validate } = require('../../lib/validators');
-const challengeAdminService = require('../../services/challengeAdminService');
-const flagAdminService = require('../../services/flagAdminService');
-const logger = require('../../lib/logger');
+const { authenticate } = require('../middleware/authenticate');
+const { validate } = require('../lib/validators');
+const challengeService = require('../services/challengeService');
+const flagAdminService = require('../services/flagAdminService');
+const flagValidator = require('../services/flagValidator');
+const osintVerifier = require('../services/osintVerifier');
+const osintSearchService = require('../services/osintSearchService');
+const models = require('../models');
+const config = require('../config');
+const { NotFoundError, ChallengeLockedError, NotTeamMemberError } = require('../lib/errors');
 
-// Multer pour multipart (data JSON + webArchive ZIP + attachments)
-const upload = multer({
+const submissionUpload = multer({
     storage: multer.memoryStorage(),
-    limits: { fileSize: 100 * 1024 * 1024 }, // 100 MB max
+    limits: { fileSize: 20 * 1024 * 1024 },
 });
 
-// =====================================================================
-// GET /admin/challenges
-// =====================================================================
-router.get('/', async (req, res, next) => {
+const osintUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 20 * 1024 * 1024 },
+});
+
+router.get('/', authenticate, async (req, res, next) => {
     try {
-        res.json(await challengeAdminService.listChallenges());
-    } catch (err) { next(err); }
-});
-
-// =====================================================================
-// GET /admin/challenges/:id
-// =====================================================================
-router.get('/:id', async (req, res, next) => {
-    try {
-        res.json(await challengeAdminService.getChallengeDetail(req.params.id));
-    } catch (err) { next(err); }
-});
-
-// =====================================================================
-// GET /admin/challenges/:id/preview
-// =====================================================================
-router.get('/:id/preview', async (req, res, next) => {
-    try {
-        const result = await challengeAdminService.previewChallenge(req.params.id);
-        res.set('Content-Type', 'text/html; charset=utf-8');
-        res.send(result.html);
-    } catch (err) { next(err); }
-});
-
-// =====================================================================
-// POST /admin/challenges (multipart)
-// =====================================================================
-router.post(
-    '/',
-    upload.fields([
-        { name: 'webArchive', maxCount: 1 },
-        { name: 'attachments', maxCount: 10 },
-    ]),
-    async (req, res, next) => {
-        try {
-            // Parser le champ data (JSON string)
-            let data;
-            try {
-                data = JSON.parse(req.body.data);
-            } catch (err) {
-                return res.status(400).json({
-                    success: false,
-                    error: { code: 'INVALID_DATA', message: 'Champ data JSON invalide.' },
-                });
-            }
-
-            const webArchive = req.files?.webArchive?.[0];
-            const attachments = req.files?.attachments || [];
-
-            const challenge = await challengeAdminService.createChallenge({
-                data,
-                webArchive,
-                attachments,
-            });
-
-            res.status(201).json({
-                success: true,
-                message: 'Challenge créé.',
-                challenge,
-            });
-        } catch (err) { next(err); }
+        res.json(await challengeService.listChallenges(req.user.id, req.user.teamId));
+    } catch (err) {
+        next(err);
     }
-);
+});
 
-// =====================================================================
-// PUT /admin/challenges/:id
-// =====================================================================
-router.put(
-    '/:id',
-    validate([
-        body('title').optional().trim().notEmpty(),
-        body('points').optional().isInt({ min: 0 }),
-    ]),
-    async (req, res, next) => {
-        try {
-            const challenge = await challengeAdminService.updateChallenge(req.params.id, req.body);
-
-            res.json({
-                success: true,
-                message: 'Challenge mis à jour.',
-                challenge,
-            });
-        } catch (err) { next(err); }
+router.get('/terminal-config', authenticate, async (req, res, next) => {
+    try {
+        res.json(await challengeService.getTerminalConfig(req.user.teamId));
+    } catch (err) {
+        next(err);
     }
-);
-
-// =====================================================================
-// POST /admin/challenges/:id/duplicate
-// =====================================================================
-router.post('/:id/duplicate', async (req, res, next) => {
-    try {
-        const result = await challengeAdminService.duplicateChallenge(req.params.id);
-
-        res.status(201).json({
-            success: true,
-            message: 'Challenge dupliqué.',
-            challenge: result,
-        });
-    } catch (err) { next(err); }
 });
 
-// =====================================================================
-// POST /admin/challenges/:id/publish
-// =====================================================================
-router.post('/:id/publish', async (req, res, next) => {
+router.get('/:id', authenticate, async (req, res, next) => {
     try {
-        const result = await challengeAdminService.publishChallenge(req.params.id);
-
-        res.json({
-            success: true,
-            message: 'Challenge publié.',
-            challenge: result,
-        });
-    } catch (err) { next(err); }
-});
-
-// =====================================================================
-// POST /admin/challenges/:id/unpublish
-// =====================================================================
-router.post('/:id/unpublish', async (req, res, next) => {
-    try {
-        const result = await challengeAdminService.unpublishChallenge(req.params.id);
-
-        res.json({
-            success: true,
-            message: 'Challenge dépublié.',
-            challenge: result,
-        });
-    } catch (err) { next(err); }
-});
-
-// =====================================================================
-// DELETE /admin/challenges/:id
-// =====================================================================
-router.delete('/:id', async (req, res, next) => {
-    try {
-        await challengeAdminService.deleteChallenge(req.params.id);
-
-        res.json({
-            success: true,
-            message: 'Challenge supprimé.',
-        });
-    } catch (err) { next(err); }
-});
-
-// =====================================================================
-// PUT /admin/challenges/reorder
-// =====================================================================
-router.put(
-    '/reorder',
-    validate([
-        body('order').isArray({ min: 1 }),
-    ]),
-    async (req, res, next) => {
-        try {
-            await challengeAdminService.reorderChallenges(req.body.order);
-
-            res.json({
-                success: true,
-                message: 'Ordre mis à jour.',
-            });
-        } catch (err) { next(err); }
+        res.json(await challengeService.getChallengeDetail(req.params.id, req.user.id, req.user.teamId));
+    } catch (err) {
+        next(err);
     }
-);
+});
 
-// =====================================================================
-// POST /admin/challenges/:id/force-unlock
-// =====================================================================
-router.post(
-    '/:id/force-unlock',
-    validate([
-        body('teamId').trim().notEmpty(),
-    ]),
-    async (req, res, next) => {
-        try {
-            await challengeAdminService.forceUnlock(req.params.id, req.body.teamId);
-
-            res.json({
-                success: true,
-                message: 'Challenge débloqué pour l\'équipe.',
-            });
-        } catch (err) { next(err); }
-    }
-);
-
-// =====================================================================
-// POST /admin/challenges/:id/reset-solves
-// =====================================================================
-router.post('/:id/reset-solves', async (req, res, next) => {
+router.post('/:id/submit', authenticate, validate([
+    body('flag').isString().trim().isLength({ min: 3, max: 500 }),
+]), async (req, res, next) => {
     try {
-        await challengeAdminService.resetSolves(req.params.id);
-
-        res.json({
-            success: true,
-            message: 'Solves réinitialisés.',
+        const result = await challengeService.submitFlag({
+            challengeId: req.params.id,
+            userId: req.user.id,
+            teamId: req.user.teamId,
+            flag: req.body.flag,
+            ip: req.ip,
+            userAgent: req.get('user-agent'),
         });
-    } catch (err) { next(err); }
-});
-
-// =====================================================================
-// GET /admin/challenges/:id/flags (flags dynamiques)
-// =====================================================================
-router.get('/:id/flags', async (req, res, next) => {
-    try {
-        res.json(await flagAdminService.listDynamicFlags(req.params.id));
-    } catch (err) { next(err); }
-});
-
-// =====================================================================
-// POST /admin/challenges/:id/regenerate-flag
-// =====================================================================
-router.post(
-    '/:id/regenerate-flag',
-    validate([
-        body('targetMode').isIn(['all', 'selected', 'single']),
-        body('teamIds').optional().isArray(),
-        body('teamId').optional().trim(),
-        body('applyMode').optional().isIn(['live_update', 'restart_challenge']),
-    ]),
-    async (req, res, next) => {
-        try {
-            const result = await flagAdminService.regenerateFlags({
-                challengeId: req.params.id,
-                targetMode: req.body.targetMode,
-                teamIds: req.body.teamIds,
-                teamId: req.body.teamId,
-                applyMode: req.body.applyMode || 'live_update',
-                adminUserId: req.user.id,
-            });
-
-            res.json({
-                success: true,
-                message: `${result.regeneratedCount} flag(s) régénéré(s).`,
-                regeneration: result,
-            });
-        } catch (err) { next(err); }
+        res.json(result);
+    } catch (err) {
+        next(err);
     }
-);
+});
 
-// =====================================================================
-// GET /challenges/:id/files/:fileId — Télécharger un attachment
-// =====================================================================
-router.get('/:id/files/:fileId', async (req, res, next) => {
+router.post('/:id/upload-submission', authenticate, submissionUpload.single('file'), async (req, res, next) => {
     try {
-        const models = require('../models');
-        const config = require('../config');
-        
+        if (!req.file) {
+            return res.status(400).json({ success: false, error: { code: 'NO_FILE', message: 'Aucun fichier fourni.' } });
+        }
+        const result = await challengeService.uploadSubmission({
+            challengeId: req.params.id,
+            userId: req.user.id,
+            teamId: req.user.teamId,
+            file: req.file,
+        });
+        res.json({ success: true, message: 'Fichier téléversé.', submission: result });
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.delete('/:id/upload-submission', authenticate, async (req, res, next) => {
+    try {
+        await challengeService.deleteSubmission({ challengeId: req.params.id, teamId: req.user.teamId });
+        res.json({ success: true, message: 'Rendu annulé.' });
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.get('/:id/files/:fileId', authenticate, async (req, res, next) => {
+    try {
         const attachment = await models.ChallengeAttachment.findOne({
-            where: {
-                id: req.params.fileId,
-                challenge_id: req.params.id,
-            },
+            where: { id: req.params.fileId, challenge_id: req.params.id },
         });
+        if (!attachment) throw new NotFoundError('Fichier');
 
-        if (!attachment) {
-            return res.status(404).json({
-                success: false,
-                error: { code: 'NOT_FOUND', message: 'Fichier introuvable.' },
-            });
+        const challenge = await models.Challenge.findByPk(req.params.id);
+        if (!challenge) throw new NotFoundError('Challenge');
+
+        const status = await challengeService.getChallengeStatus(challenge, req.user.teamId);
+        if (status === 'locked') throw new ChallengeLockedError();
+
+        const fullPath = path.join(config.paths.root, attachment.file_path);
+        if (!fs.existsSync(fullPath)) throw new NotFoundError('Fichier');
+
+        res.set('Content-Type', attachment.mime_type);
+        res.set('Content-Disposition', `attachment; filename="${attachment.file_name}"`);
+        fs.createReadStream(fullPath).pipe(res);
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.get('/:id/solves', authenticate, async (req, res, next) => {
+    try {
+        res.json(await challengeService.getSolves(req.params.id));
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.post('/:id/start', authenticate, validate([
+    body('confirm').isBoolean().equals('true'),
+]), async (req, res, next) => {
+    try {
+        const result = await challengeService.startChallenge({
+            challengeId: req.params.id,
+            userId: req.user.id,
+            teamId: req.user.teamId,
+        });
+        res.json({ success: true, message: 'Challenge démarré.', challenge: result });
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.get('/:id/team-status', authenticate, async (req, res, next) => {
+    try {
+        res.json(await challengeService.getTeamStatus(req.params.id, req.user.teamId));
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.get('/:id/hints', authenticate, async (req, res, next) => {
+    try {
+        res.json(await challengeService.getHints(req.params.id, req.user.teamId));
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.get('/:id/hints/:hintId', authenticate, async (req, res, next) => {
+    try {
+        res.json(await challengeService.getHintDetail(req.params.id, req.params.hintId, req.user.teamId));
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.post('/:id/hints/:hintId/unlock', authenticate, validate([
+    body('confirm').isBoolean().equals('true'),
+]), async (req, res, next) => {
+    try {
+        const result = await challengeService.unlockHint({
+            challengeId: req.params.id,
+            hintId: req.params.hintId,
+            teamId: req.user.teamId,
+            userId: req.user.id,
+        });
+        res.json({ success: true, ...result });
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.get('/:id/flag/token', authenticate, async (req, res, next) => {
+    try {
+        if (!req.user.teamId) throw new NotTeamMemberError();
+        const token = await flagAdminService.getOrCreateFlagAccessToken(req.user.teamId, req.params.id, null);
+        res.json({ success: true, token, expiresIn: 30, challengeId: req.params.id });
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.get('/:id/flag', authenticate, async (req, res, next) => {
+    try {
+        if (!req.user.teamId) throw new NotTeamMemberError();
+        const token = req.get('X-CTF-Token');
+        if (!token) {
+            return res.status(401).json({ success: false, error: { code: 'FLAG_TOKEN_MISSING', message: 'Token d\'accès flag manquant.' } });
         }
-
-        // Vérifier accès (challenge doit être unlocked pour l'équipe)
-        const challengeService = require('../services/challengeService');
-        const status = await challengeService.getChallengeStatus(
-            await models.Challenge.findByPk(req.params.id),
-            req.user.teamId
-        );
-
-        if (status === 'locked') {
-            return res.status(403).json({
-                success: false,
-                error: {
-                    code: 'CHALLENGE_LOCKED',
-                    message: 'Challenge verrouillé.',
-                },
-            });
+        const access = await flagAdminService.validateFlagAccessToken(token, req.params.id);
+        if (!access || access.teamId !== req.user.teamId) {
+            return res.status(401).json({ success: false, error: { code: 'FLAG_TOKEN_INVALID', message: 'Token invalide ou déjà utilisé.' } });
         }
+        const flag = await flagValidator.getDynamicFlagForTeam(req.params.id, access.teamId);
+        res.json({ success: true, flag, expiresIn: 3600 });
+    } catch (err) {
+        next(err);
+    }
+});
 
-        const filePath = path.join(config.paths.root, attachment.file_path);
-        if (!fs.existsSync(filePath)) {
-            return res.status(404).json({
-                success: false,
-                error: { code: 'FILE_NOT_FOUND', message: 'Fichier physique introuvable.' },
+router.get('/:id/osint/config', authenticate, async (req, res, next) => {
+    try {
+        const osintCfg = await models.OsintConfig.findOne({ where: { challenge_id: req.params.id } });
+        if (!osintCfg) throw new NotFoundError('Config OSINT');
+        res.json({
+            mode: osintCfg.mode,
+            internetEnabled: osintCfg.internet_enabled,
+            verificationType: osintCfg.verification_type,
+            allowlist: osintCfg.allowlist,
+        });
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.get('/:id/osint/search', authenticate, validate([
+    query('q').isString().trim().isLength({ min: 2 }),
+]), async (req, res, next) => {
+    try {
+        res.json(await osintSearchService.searchOsintSites(req.params.id, req.query.q, req.user.teamId));
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.post('/:id/osint/verify', authenticate, osintUpload.single('proof'), async (req, res, next) => {
+    try {
+        const contentType = req.get('Content-Type') || '';
+        if (contentType.startsWith('multipart/')) {
+            if (!req.file) {
+                return res.status(400).json({ success: false, error: { code: 'NO_FILE', message: 'Preuve requise.' } });
+            }
+            const result = await osintVerifier.submitProof({
+                challengeId: req.params.id,
+                teamId: req.user.teamId,
+                userId: req.user.id,
+                file: req.file,
+                description: req.body.description,
             });
+            return res.json(result);
         }
+        const { questionId, answerText } = req.body;
+        if (!questionId || !answerText) {
+            return res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: 'questionId et answerText requis.' } });
+        }
+        const result = await osintVerifier.verifyQuestionAnswer({
+            challengeId: req.params.id,
+            teamId: req.user.teamId,
+            userId: req.user.id,
+            questionId,
+            answerText,
+        });
+        res.json(result);
+    } catch (err) {
+        next(err);
+    }
+});
 
-        res.download(filePath, attachment.file_name);
+router.get('/:id/osint/graph', authenticate, async (req, res, next) => {
+    try {
+        res.json(await osintSearchService.getOsintGraph(req.params.id));
     } catch (err) {
         next(err);
     }

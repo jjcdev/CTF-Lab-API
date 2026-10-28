@@ -1,178 +1,87 @@
-const models = require('../models');
+const { Setting } = require('../models');
+const { getSequelize } = require('../config/database');
 const logger = require('../lib/logger');
-const { cacheDel } = require('../lib/redis');
 
-/**
- * Récupère tous les settings sous forme d'objet clé-valeur
- */
+const DEFAULT_SETTINGS = {
+    platformName: 'CTF-Lab',
+    ctfState: 'paused',
+    registrationOpen: 'true',
+    scoreboardFrozen: 'false',
+    maxMembersPerTeam: '4',
+    rateLimitSeconds: '15',
+    osint_default_mode: 'simulated',
+    osint_allow_internet: 'false',
+    osint_max_requests_per_team: '500',
+    site_default_robots_txt: 'User-agent: *\nDisallow: /',
+    site_auto_deploy: 'false',
+    site_network_isolation_level: 'strict',
+    auto_calc_levels: 'true',
+    level_calculation_formula: 'dynamic',
+    first_blood_bonus_points: '50',
+    maintenance_message: 'La plateforme est en maintenance.',
+    maintenance_until: ''
+};
+
+const ALLOWED_KEYS = Object.keys(DEFAULT_SETTINGS);
+
 async function getAllSettings() {
-    const settings = await models.Setting.findAll();
-    const result = {};
-
-    for (const s of settings) {
-        let value = s.value;
-
-        // Conversion selon le type
-        switch (s.type) {
-            case 'number':
-                value = parseFloat(value);
-                break;
-            case 'boolean':
-                value = value === 'true';
-                break;
-            case 'json':
-                try {
-                    value = JSON.parse(value);
-                } catch (err) {
-                    logger.warn(`Setting JSON invalide: ${s.key}`);
-                }
-                break;
-        }
-
-        result[s.key] = value;
-    }
-
+    const settings = await Setting.findAll();
+    const result = { ...DEFAULT_SETTINGS };
+    settings.forEach(s => { result[s.key] = s.value; });
     return result;
 }
 
-/**
- * Récupère un setting spécifique
- */
-async function getSetting(key) {
-    const setting = await models.Setting.findByPk(key);
-    if (!setting) return null;
-
-    let value = setting.value;
-    switch (setting.type) {
-        case 'number':
-            value = parseFloat(value);
-            break;
-        case 'boolean':
-            value = value === 'true';
-            break;
-        case 'json':
-            try {
-                value = JSON.parse(value);
-            } catch (err) {
-                logger.warn(`Setting JSON invalide: ${key}`);
-            }
-            break;
-    }
-
-    return value;
-}
-
-/**
- * Met à jour un ou plusieurs settings
- */
-async function updateSettings(updates, adminUserId) {
-    const results = {};
-
-    for (const [key, value] of Object.entries(updates)) {
-        const setting = await models.Setting.findByPk(key);
-        if (!setting) {
-            logger.warn(`Setting inconnu: ${key}`);
-            continue;
-        }
-
-        // Conversion en string pour stockage
-        let stringValue;
-        switch (setting.type) {
-            case 'number':
-                stringValue = String(parseFloat(value));
-                break;
-            case 'boolean':
-                stringValue = value ? 'true' : 'false';
-                break;
-            case 'json':
-                stringValue = JSON.stringify(value);
-                break;
-            default:
-                stringValue = String(value);
-        }
-
-        await setting.update({
-            value: stringValue,
-            updated_by: adminUserId,
-        });
-
-        results[key] = value;
-
-        logger.audit(`Setting mis à jour: ${key} = ${stringValue}`, {
-            adminUserId,
-        });
-    }
-
-    // Invalider le cache scoreboard si ctfState ou scoreboardFrozen changé
-    if (updates.ctfState !== undefined || updates.scoreboardFrozen !== undefined) {
-        await cacheDel('scoreboard:mountain');
-        await cacheDel('scoreboard:leaderboard');
-    }
-
-    return results;
-}
-
-/**
- * Vérifie si le scoreboard est gelé
- * Retourne { frozen: boolean, frozenAt: timestamp | null }
- */
 async function isScoreboardFrozen() {
     const settings = await getAllSettings();
+    return { frozen: settings.scoreboardFrozen === 'true' || settings.scoreboardFrozen === true };
+}
 
-    // 1. Freeze manuel
-    if (settings.scoreboardFrozen) {
-        return { frozen: true, frozenAt: new Date().toISOString() };
-    }
+async function updateSettings(updates, adminUserId) {
+    const tx = await getSequelize().transaction();
+    try {
+        const validUpdates = {};
+        const invalidKeys = [];
 
-    // 2. Freeze automatique basé sur eventEnd
-    if (settings.eventEnd && settings.freezeBeforeEndSeconds) {
-        const eventEnd = new Date(settings.eventEnd);
-        const now = new Date();
-        const freezeThreshold = new Date(eventEnd.getTime() - settings.freezeBeforeEndSeconds * 1000);
-
-        if (now >= freezeThreshold) {
-            return { frozen: true, frozenAt: freezeThreshold.toISOString() };
+        for (const [key, value] of Object.entries(updates)) {
+            if (ALLOWED_KEYS.includes(key)) {
+                validUpdates[key] = String(value);
+            } else {
+                invalidKeys.push(key);
+            }
         }
+
+        if (invalidKeys.length > 0) {
+            logger.warn(`Clés inconnues ignorées: ${invalidKeys.join(', ')}`, { adminUserId });
+        }
+
+        for (const [key, value] of Object.entries(validUpdates)) {
+            await Setting.upsert({ key, value, updated_by: adminUserId }, { transaction: tx });
+        }
+
+        await tx.commit();
+        logger.audit(`Paramètres mis à jour`, { adminUserId, updatedKeys: Object.keys(validUpdates) });
+        return await getAllSettings();
+    } catch (err) {
+        await tx.rollback();
+        logger.error('Échec mise à jour paramètres', { error: err.message });
+        throw err;
     }
-
-    return { frozen: false, frozenAt: null };
 }
 
-/**
- * Active le mode maintenance
- */
-async function enableMaintenance(durationSeconds, message) {
-    const until = new Date(Date.now() + durationSeconds * 1000);
-
-    await updateSettings({
-        maintenance_mode: true,
-        maintenance_until: until.toISOString(),
-        maintenance_message: message,
-    });
-
-    logger.audit(`Maintenance activée pour ${durationSeconds}s`, { message });
-
-    return { until, message };
+async function resetToDefaults(adminUserId) {
+    const tx = await getSequelize().transaction();
+    try {
+        await Setting.destroy({ where: {}, transaction: tx });
+        for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
+            await Setting.create({ key, value, updated_by: adminUserId }, { transaction: tx });
+        }
+        await tx.commit();
+        logger.audit(`Paramètres réinitialisés`, { adminUserId });
+        return await getAllSettings();
+    } catch (err) {
+        await tx.rollback();
+        throw err;
+    }
 }
 
-/**
- * Désactive le mode maintenance
- */
-async function disableMaintenance() {
-    await updateSettings({
-        maintenance_mode: false,
-        maintenance_until: '',
-        maintenance_message: '',
-    });
-
-    logger.audit('Maintenance désactivée');
-}
-
-module.exports = {
-    getAllSettings,
-    getSetting,
-    updateSettings,
-    isScoreboardFrozen,
-    enableMaintenance,
-    disableMaintenance,
-};
+module.exports = { getAllSettings, isScoreboardFrozen, updateSettings, resetToDefaults, DEFAULT_SETTINGS };

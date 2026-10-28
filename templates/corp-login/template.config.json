@@ -1,0 +1,15 @@
+{
+  "name": "Corporate Login",
+  "description": "Portail de connexion employé",
+  "category": "corporate",
+  "version": "1.0.0",
+  "entryPoint": "index.html",
+  "variables": {
+    "company_name": { "type": "string", "default": "Acme Corp", "required": true },
+    "tagline": { "type": "string", "default": "Portail employé sécurisé" },
+    "login_action": { "type": "string", "default": "/login" },
+    "submit_text": { "type": "string", "default": "Se connecter" },
+    "build_info": { "type": "string", "default": "v3.2.1 · build 20180314" },
+    "footer_text": { "type": "string", "default": "© 2018 Acme Corp." }
+  }
+}

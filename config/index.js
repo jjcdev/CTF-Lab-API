@@ -54,13 +54,13 @@ const config = {
         email: process.env.ADMIN_EMAIL || 'admin@ctf.local',
         masterKey: process.env.ADMIN_MASTER_KEY || 'MasterAdminKey2026!',
     },
-
     paths: {
         root: path.resolve(__dirname, '..'),
         data: path.resolve(__dirname, '..', 'data'),
         logs: path.resolve(__dirname, '..', 'logs'),
         run: path.resolve(__dirname, '..', 'run'),
         uploads: path.resolve(__dirname, '..', 'uploads'),
+        templates: path.resolve(__dirname, '..', 'templates'),
     },
 };
 

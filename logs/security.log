@@ -1,24 +1,447 @@
-{"level":"info","message":"Dossier créé: /home/jjc/Documents/Projects/DICSpecial/backend/data","timestamp":"2026-10-15 10:44:19.161"}
-{"level":"info","message":"Dossier créé: /home/jjc/Documents/Projects/DICSpecial/backend/data","timestamp":"2026-10-15 10:44:19.163"}
-{"level":"info","message":"Dossier créé: /home/jjc/Documents/Projects/DICSpecial/backend/run","timestamp":"2026-10-15 10:44:19.166"}
-{"level":"info","message":"Dossier créé: ./uploads","timestamp":"2026-10-15 10:44:19.169"}
-{"level":"info","message":"Dossier créé: uploads/avatars","timestamp":"2026-10-15 10:44:19.180"}
-{"level":"info","message":"Dossier créé: uploads/logos","timestamp":"2026-10-15 10:44:19.183"}
-{"level":"info","message":"Dossier créé: uploads/submissions","timestamp":"2026-10-15 10:44:19.183"}
-{"level":"info","message":"Dossier créé: uploads/sites","timestamp":"2026-10-15 10:44:19.184"}
-{"level":"info","message":"🚀 Serveur CTF démarré sur http://0.0.0.0:3000","timestamp":"2026-10-15 10:44:19.237"}
-{"level":"info","message":"Environnement: production","timestamp":"2026-10-15 10:44:19.239"}
-{"level":"info","message":"État CTF par défaut: paused","timestamp":"2026-10-15 10:44:19.242"}
-{"level":"info","message":"Dossier créé: /home/jjc/Documents/Projects/DICSpecial/backend/run","timestamp":"2026-10-15 10:44:19.166"}
-{"level":"info","message":"Dossier créé: ./uploads","timestamp":"2026-10-15 10:44:19.168"}
-{"level":"info","message":"Dossier créé: uploads/avatars","timestamp":"2026-10-15 10:44:19.177"}
-{"level":"info","message":"Dossier créé: uploads/logos","timestamp":"2026-10-15 10:44:19.182"}
-{"level":"info","message":"Dossier créé: uploads/submissions","timestamp":"2026-10-15 10:44:19.183"}
-{"level":"info","message":"Dossier créé: uploads/sites","timestamp":"2026-10-15 10:44:19.184"}
-{"level":"info","message":"🚀 Serveur CTF démarré sur http://0.0.0.0:3000","timestamp":"2026-10-15 10:44:19.237"}
-{"level":"info","message":"Environnement: production","timestamp":"2026-10-15 10:44:19.239"}
-{"level":"info","message":"État CTF par défaut: paused","timestamp":"2026-10-15 10:44:19.242"}
-{"duration":"7ms","ip":"127.0.0.1","level":"info","message":"← GET /api/v1/health 200","method":"GET","status":200,"timestamp":"2026-10-15 10:44:37.524","url":"/api/v1/health"}
-{"duration":"7ms","ip":"127.0.0.1","level":"info","message":"← GET /api/v1/health 200","method":"GET","status":200,"timestamp":"2026-10-15 10:44:37.524","url":"/api/v1/health"}
-{"level":"info","message":"Signal SIGINT reçu. Arrêt en cours...","timestamp":"2026-10-15 10:44:57.997"}
-{"level":"info","message":"Signal SIGINT reçu. Arrêt en cours...","timestamp":"2026-10-15 10:44:57.997"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 14:08:45.869"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 14:10:46.010"}
+{"level":"info","message":"✓ Toutes les routes montées sous /api/v1","timestamp":"2026-10-28 14:10:46.604"}
+{"level":"info","message":"Synchronisation du schéma avec Sequelize...","timestamp":"2026-10-28 14:10:46.605"}
+{"level":"info","message":"✓ Schéma synchronisé","timestamp":"2026-10-28 14:10:46.790"}
+{"level":"info","message":"✓ Templates système initialisés","timestamp":"2026-10-28 14:10:46.831"}
+{"level":"info","message":"✓ Schéma de base de données synchronisé","timestamp":"2026-10-28 14:10:46.832"}
+{"level":"info","message":"Connexion Redis: redis://localhost:6379","timestamp":"2026-10-28 14:10:46.833"}
+{"level":"info","message":"✓ Redis connecté","timestamp":"2026-10-28 14:10:46.872"}
+{"level":"info","message":"✓ Redis initialisé","timestamp":"2026-10-28 14:10:46.880"}
+{"level":"info","message":"🚀 Serveur CTF démarré sur http://0.0.0.0:3000","timestamp":"2026-10-28 14:10:46.888"}
+{"level":"info","message":"Environnement: development","timestamp":"2026-10-28 14:10:46.889"}
+{"level":"info","message":"État CTF: paused","timestamp":"2026-10-28 14:10:46.889"}
+{"error":"Challenge is associated to Submission using an alias. You've included an alias (challenge), but it does not match the alias(es) defined in your association (Challenge).","level":"error","message":"Erreur interne non gérée","method":"GET","path":"/api/v1/scoreboard/mountain","stack":"SequelizeEagerLoadingError: Challenge is associated to Submission using an alias. You've included an alias (challenge), but it does not match the alias(es) defined in your association (Challenge).\n    at Submission._getIncludedAssociation (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:574:15)\n    at Submission._validateIncludedElement (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:502:53)\n    at /home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:421:37\n    at Array.map (<anonymous>)\n    at Submission._validateIncludedElements (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:417:39)\n    at Submission.findAll (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:1124:12)\n    at async Object.getMountain (/home/jjc/Documents/Projects/CTF-Lab/backend/services/scoreboardService.js:34:34)\n    at async /home/jjc/Documents/Projects/CTF-Lab/backend/routes/scoreboard.js:13:18","timestamp":"2026-10-28 14:11:10.911"}
+{"error":"Challenge is associated to Submission using an alias. You've included an alias (challenge), but it does not match the alias(es) defined in your association (Challenge).","level":"error","message":"Erreur interne non gérée","method":"GET","path":"/api/v1/scoreboard/mountain","stack":"SequelizeEagerLoadingError: Challenge is associated to Submission using an alias. You've included an alias (challenge), but it does not match the alias(es) defined in your association (Challenge).\n    at Submission._getIncludedAssociation (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:574:15)\n    at Submission._validateIncludedElement (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:502:53)\n    at /home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:421:37\n    at Array.map (<anonymous>)\n    at Submission._validateIncludedElements (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:417:39)\n    at Submission.findAll (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:1124:12)\n    at async Object.getMountain (/home/jjc/Documents/Projects/CTF-Lab/backend/services/scoreboardService.js:34:34)\n    at async /home/jjc/Documents/Projects/CTF-Lab/backend/routes/scoreboard.js:13:18","timestamp":"2026-10-28 14:11:10.950"}
+{"error":"Challenge is associated to Submission using an alias. You've included an alias (challenge), but it does not match the alias(es) defined in your association (Challenge).","level":"error","message":"Erreur interne non gérée","method":"GET","path":"/api/v1/scoreboard/mountain","stack":"SequelizeEagerLoadingError: Challenge is associated to Submission using an alias. You've included an alias (challenge), but it does not match the alias(es) defined in your association (Challenge).\n    at Submission._getIncludedAssociation (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:574:15)\n    at Submission._validateIncludedElement (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:502:53)\n    at /home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:421:37\n    at Array.map (<anonymous>)\n    at Submission._validateIncludedElements (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:417:39)\n    at Submission.findAll (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:1124:12)\n    at async Object.getMountain (/home/jjc/Documents/Projects/CTF-Lab/backend/services/scoreboardService.js:34:34)\n    at async /home/jjc/Documents/Projects/CTF-Lab/backend/routes/scoreboard.js:13:18","timestamp":"2026-10-28 14:12:01.464"}
+{"error":"Challenge is associated to Submission using an alias. You've included an alias (challenge), but it does not match the alias(es) defined in your association (Challenge).","level":"error","message":"Erreur interne non gérée","method":"GET","path":"/api/v1/scoreboard/mountain","stack":"SequelizeEagerLoadingError: Challenge is associated to Submission using an alias. You've included an alias (challenge), but it does not match the alias(es) defined in your association (Challenge).\n    at Submission._getIncludedAssociation (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:574:15)\n    at Submission._validateIncludedElement (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:502:53)\n    at /home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:421:37\n    at Array.map (<anonymous>)\n    at Submission._validateIncludedElements (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:417:39)\n    at Submission.findAll (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:1124:12)\n    at async Object.getMountain (/home/jjc/Documents/Projects/CTF-Lab/backend/services/scoreboardService.js:34:34)\n    at async /home/jjc/Documents/Projects/CTF-Lab/backend/routes/scoreboard.js:13:18","timestamp":"2026-10-28 14:12:01.480"}
+{"code":"AUTH_TOKEN_EXPIRED","level":"warn","message":"Votre session a expiré. Veuillez vous reconnecter.","path":"/api/v1/system/messages","timestamp":"2026-10-28 14:12:40.454"}
+{"code":"AUTH_TOKEN_EXPIRED","level":"warn","message":"Votre session a expiré. Veuillez vous reconnecter.","path":"/api/v1/challenges","timestamp":"2026-10-28 14:12:40.468"}
+{"code":"AUTH_TOKEN_EXPIRED","level":"warn","message":"Votre session a expiré. Veuillez vous reconnecter.","path":"/api/v1/system/messages","timestamp":"2026-10-28 14:12:40.472"}
+{"code":"AUTH_TOKEN_EXPIRED","level":"warn","message":"Votre session a expiré. Veuillez vous reconnecter.","path":"/api/v1/challenges","timestamp":"2026-10-28 14:12:40.484"}
+{"code":"VALIDATION_ERROR","level":"warn","message":"Les données fournies sont invalides.","path":"/api/v1/auth/refresh","timestamp":"2026-10-28 14:12:40.591"}
+{"code":"VALIDATION_ERROR","level":"warn","message":"Les données fournies sont invalides.","path":"/api/v1/auth/logout","timestamp":"2026-10-28 14:12:40.724"}
+{"category":"security","ip":"10.26.1.195","level":"warn","message":"Échec login: admin","timestamp":"2026-10-28 14:12:59.521"}
+{"code":"AUTH_INVALID_CREDENTIALS","level":"warn","message":"Identifiants incorrects.","path":"/api/v1/auth/login","timestamp":"2026-10-28 14:12:59.525"}
+{"code":"VALIDATION_ERROR","level":"warn","message":"Les données fournies sont invalides.","path":"/api/v1/auth/refresh","timestamp":"2026-10-28 14:12:59.552"}
+{"code":"VALIDATION_ERROR","level":"warn","message":"Les données fournies sont invalides.","path":"/api/v1/auth/logout","timestamp":"2026-10-28 14:12:59.688"}
+{"ip":"10.26.1.195","level":"info","message":"Login réussi: admin","timestamp":"2026-10-28 14:13:21.769","userId":"u-ZVSTT0JS"}
+{"code":"NOT_FOUND","level":"warn","message":"Site introuvable.","path":"/api/v1/admin/sites/undefined","timestamp":"2026-10-28 14:14:35.667"}
+{"code":"NOT_FOUND","level":"warn","message":"Site introuvable.","path":"/api/v1/admin/sites/undefined","timestamp":"2026-10-28 14:14:35.683"}
+{"code":"NOT_FOUND","level":"warn","message":"Site introuvable.","path":"/api/v1/admin/sites/undefined","timestamp":"2026-10-28 14:15:36.587"}
+{"code":"NOT_FOUND","level":"warn","message":"Site introuvable.","path":"/api/v1/admin/sites/undefined/preview","timestamp":"2026-10-28 14:15:48.725"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 14:20:28.981"}
+{"level":"info","message":"✓ Toutes les routes montées sous /api/v1","timestamp":"2026-10-28 14:20:30.350"}
+{"level":"info","message":"Synchronisation du schéma avec Sequelize...","timestamp":"2026-10-28 14:20:30.352"}
+{"level":"info","message":"✓ Schéma synchronisé","timestamp":"2026-10-28 14:20:30.511"}
+{"level":"info","message":"✓ Templates système initialisés","timestamp":"2026-10-28 14:20:30.850"}
+{"level":"info","message":"✓ Schéma de base de données synchronisé","timestamp":"2026-10-28 14:20:30.854"}
+{"level":"info","message":"Connexion Redis: redis://localhost:6379","timestamp":"2026-10-28 14:20:30.855"}
+{"level":"info","message":"✓ Redis connecté","timestamp":"2026-10-28 14:20:30.932"}
+{"level":"info","message":"✓ Redis initialisé","timestamp":"2026-10-28 14:20:30.947"}
+{"level":"info","message":"🚀 Serveur CTF démarré sur http://0.0.0.0:3000","timestamp":"2026-10-28 14:20:30.958"}
+{"level":"info","message":"Environnement: development","timestamp":"2026-10-28 14:20:30.959"}
+{"level":"info","message":"État CTF: paused","timestamp":"2026-10-28 14:20:30.959"}
+{"code":"AUTH_TOKEN_EXPIRED","level":"warn","message":"Votre session a expiré. Veuillez vous reconnecter.","path":"/api/v1/system/messages","timestamp":"2026-10-28 14:29:01.829"}
+{"code":"VALIDATION_ERROR","level":"warn","message":"Les données fournies sont invalides.","path":"/api/v1/auth/refresh","timestamp":"2026-10-28 14:29:01.888"}
+{"code":"VALIDATION_ERROR","level":"warn","message":"Les données fournies sont invalides.","path":"/api/v1/auth/logout","timestamp":"2026-10-28 14:29:01.954"}
+{"level":"info","message":"Signal SIGINT reçu. Arrêt en cours...","timestamp":"2026-10-28 14:52:54.834"}
+{"level":"info","message":"Serveur HTTP fermé","timestamp":"2026-10-28 14:52:54.842"}
+{"level":"info","message":"Connexion SQLite fermée","timestamp":"2026-10-28 14:52:54.848"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 15:04:34.126"}
+{"level":"info","message":"✓ Toutes les routes montées sous /api/v1","timestamp":"2026-10-28 15:04:34.788"}
+{"level":"info","message":"Synchronisation du schéma avec Sequelize...","timestamp":"2026-10-28 15:04:34.789"}
+{"level":"info","message":"✓ Schéma synchronisé","timestamp":"2026-10-28 15:04:34.944"}
+{"level":"info","message":"✓ Templates DB legacy synchronisés","timestamp":"2026-10-28 15:04:35.039"}
+{"level":"info","message":"✓ Schéma de base de données synchronisé","timestamp":"2026-10-28 15:04:35.039"}
+{"level":"info","message":"Connexion Redis: redis://localhost:6379","timestamp":"2026-10-28 15:04:35.040"}
+{"level":"info","message":"✓ Redis connecté","timestamp":"2026-10-28 15:04:35.085"}
+{"level":"info","message":"✓ Redis initialisé","timestamp":"2026-10-28 15:04:35.097"}
+{"level":"info","message":"✓ 13 templates filesystem détectés","timestamp":"2026-10-28 15:04:35.130"}
+{"level":"info","message":"🚀 Serveur CTF démarré sur http://0.0.0.0:3000","timestamp":"2026-10-28 15:04:35.139"}
+{"level":"info","message":"Environnement: development","timestamp":"2026-10-28 15:04:35.140"}
+{"level":"info","message":"État CTF: paused","timestamp":"2026-10-28 15:04:35.140"}
+{"level":"info","message":"Signal SIGINT reçu. Arrêt en cours...","timestamp":"2026-10-28 15:05:07.067"}
+{"level":"info","message":"Serveur HTTP fermé","timestamp":"2026-10-28 15:05:07.075"}
+{"level":"info","message":"Connexion SQLite fermée","timestamp":"2026-10-28 15:05:07.090"}
+{"level":"warn","message":"Redis: connexion fermée","timestamp":"2026-10-28 15:05:07.104"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 16:04:49.206"}
+{"level":"info","message":"✓ Toutes les routes montées sous /api/v1","timestamp":"2026-10-28 16:04:49.732"}
+{"level":"info","message":"Synchronisation du schéma avec Sequelize...","timestamp":"2026-10-28 16:04:49.733"}
+{"error":"SQLITE_ERROR: no such column: binome_number","level":"error","message":"Échec synchronisation schéma","timestamp":"2026-10-28 16:04:49.797"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 16:05:25.531"}
+{"level":"info","message":"✓ Toutes les routes montées sous /api/v1","timestamp":"2026-10-28 16:05:26.061"}
+{"level":"info","message":"Synchronisation du schéma avec Sequelize...","timestamp":"2026-10-28 16:05:26.062"}
+{"level":"info","message":"✓ Schéma synchronisé","timestamp":"2026-10-28 16:05:27.446"}
+{"level":"info","message":"BDD vide — exécution du seed initial","timestamp":"2026-10-28 16:05:27.465"}
+{"level":"info","message":"✓ Admin créé: admin","timestamp":"2026-10-28 16:05:27.796"}
+{"level":"info","message":"✓ 6 paramètres initialisés","timestamp":"2026-10-28 16:05:27.948"}
+{"level":"info","message":"✓ Templates DB legacy synchronisés","timestamp":"2026-10-28 16:05:28.204"}
+{"level":"info","message":"✓ Schéma de base de données synchronisé","timestamp":"2026-10-28 16:05:28.205"}
+{"level":"info","message":"Connexion Redis: redis://localhost:6379","timestamp":"2026-10-28 16:05:28.206"}
+{"level":"info","message":"✓ Redis connecté","timestamp":"2026-10-28 16:05:28.247"}
+{"level":"info","message":"✓ Redis initialisé","timestamp":"2026-10-28 16:05:28.258"}
+{"level":"info","message":"✓ 13 templates filesystem détectés","timestamp":"2026-10-28 16:05:28.294"}
+{"level":"info","message":"🚀 Serveur CTF démarré sur http://0.0.0.0:3000","timestamp":"2026-10-28 16:05:28.298"}
+{"level":"info","message":"Environnement: development","timestamp":"2026-10-28 16:05:28.299"}
+{"level":"info","message":"État CTF: paused","timestamp":"2026-10-28 16:05:28.299"}
+{"ip":"127.0.0.1","level":"info","message":"Login réussi: admin","timestamp":"2026-10-28 16:05:57.617","userId":"u-MCNU1Og7"}
+{"category":"security","ip":"127.0.0.1","level":"warn","message":"Nouvel utilisateur inscrit: testuser","timestamp":"2026-10-28 16:06:09.656","userId":"u-nYT8KHH1"}
+{"ip":"127.0.0.1","level":"info","message":"Login réussi: testuser","timestamp":"2026-10-28 16:06:09.994","userId":"u-nYT8KHH1"}
+{"level":"info","message":"Équipe créée: Test Team (team-iCrsWDcy, binome=null) par testuser","timestamp":"2026-10-28 16:06:10.063"}
+{"ip":"127.0.0.1","level":"info","message":"Login réussi: admin","timestamp":"2026-10-28 16:10:19.552","userId":"u-MCNU1Og7"}
+{"category":"audit","level":"info","message":"Challenge créé: chal-Jde9gld3 (Test Challenge)","timestamp":"2026-10-28 16:10:55.222"}
+{"code":"AUTH_INVALID_CREDENTIALS","level":"warn","message":"Identifiants incorrects.","path":"/api/v1/challenges","timestamp":"2026-10-28 16:11:09.988"}
+{"code":"AUTH_INVALID_CREDENTIALS","level":"warn","message":"Identifiants incorrects.","path":"/api/v1/challenges/chal-XXX/submit","timestamp":"2026-10-28 16:11:15.727"}
+{"ip":"127.0.0.1","level":"info","message":"Login réussi: admin","timestamp":"2026-10-28 16:11:50.604","userId":"u-MCNU1Og7"}
+{"ip":"127.0.0.1","level":"info","message":"Login réussi: testuser","timestamp":"2026-10-28 16:11:56.762","userId":"u-nYT8KHH1"}
+{"level":"info","message":"First blood: team team-iCrsWDcy sur challenge chal-Jde9gld3","timestamp":"2026-10-28 16:12:19.982"}
+{"level":"info","message":"Flag correct: team team-iCrsWDcy sur challenge chal-Jde9gld3 (+100 pts)","timestamp":"2026-10-28 16:12:19.982"}
+{"ip":"127.0.0.1","level":"info","message":"Login réussi: admin","timestamp":"2026-10-28 16:13:10.113","userId":"u-MCNU1Og7"}
+{"ip":"127.0.0.1","level":"info","message":"Login réussi: testuser","timestamp":"2026-10-28 16:13:10.475","userId":"u-nYT8KHH1"}
+{"category":"audit","level":"info","message":"Challenge créé: chal-ASmM8Yxq (Dynamic Test)","timestamp":"2026-10-28 16:16:33.528"}
+{"error":"SQLITE_CONSTRAINT: FOREIGN KEY constraint failed","level":"error","message":"Erreur interne non gérée","method":"GET","path":"/api/v1/challenges/chal-XXXX/flag/token","stack":"Error\n    at Database.<anonymous> (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/dialects/sqlite/query.js:185:27)\n    at /home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/dialects/sqlite/query.js:183:50\n    at new Promise (<anonymous>)\n    at Query.run (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/dialects/sqlite/query.js:183:12)\n    at /home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/sequelize.js:315:28\n    at async SQLiteQueryInterface.insert (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/dialects/abstract/query-interface.js:308:21)\n    at async model.save (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:2490:35)\n    at async FlagAccessToken.create (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:1362:12)\n    at async Object.getOrCreateFlagAccessToken (/home/jjc/Documents/Projects/CTF-Lab/backend/services/flagAdminService.js:93:5)\n    at async /home/jjc/Documents/Projects/CTF-Lab/backend/routes/challenges.js:187:23","timestamp":"2026-10-28 16:16:41.595"}
+{"error":"SQLITE_CONSTRAINT: FOREIGN KEY constraint failed","level":"error","message":"Erreur interne non gérée","method":"GET","path":"/api/v1/challenges/chal-XXXX/flag/token","stack":"Error\n    at Database.<anonymous> (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/dialects/sqlite/query.js:185:27)\n    at /home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/dialects/sqlite/query.js:183:50\n    at new Promise (<anonymous>)\n    at Query.run (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/dialects/sqlite/query.js:183:12)\n    at /home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/sequelize.js:315:28\n    at async SQLiteQueryInterface.insert (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/dialects/abstract/query-interface.js:308:21)\n    at async model.save (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:2490:35)\n    at async FlagAccessToken.create (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:1362:12)\n    at async Object.getOrCreateFlagAccessToken (/home/jjc/Documents/Projects/CTF-Lab/backend/services/flagAdminService.js:93:5)\n    at async /home/jjc/Documents/Projects/CTF-Lab/backend/routes/challenges.js:187:23","timestamp":"2026-10-28 16:17:54.706"}
+{"category":"audit","level":"info","message":"Challenge créé: chal-ZD9gaFwV (Dynamic Test)","timestamp":"2026-10-28 16:18:11.234"}
+{"error":"SQLITE_CONSTRAINT: FOREIGN KEY constraint failed","level":"error","message":"Erreur interne non gérée","method":"GET","path":"/api/v1/challenges/chal-XXXX/flag/token","stack":"Error\n    at Database.<anonymous> (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/dialects/sqlite/query.js:185:27)\n    at /home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/dialects/sqlite/query.js:183:50\n    at new Promise (<anonymous>)\n    at Query.run (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/dialects/sqlite/query.js:183:12)\n    at /home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/sequelize.js:315:28\n    at async SQLiteQueryInterface.insert (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/dialects/abstract/query-interface.js:308:21)\n    at async model.save (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:2490:35)\n    at async FlagAccessToken.create (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:1362:12)\n    at async Object.getOrCreateFlagAccessToken (/home/jjc/Documents/Projects/CTF-Lab/backend/services/flagAdminService.js:93:5)\n    at async /home/jjc/Documents/Projects/CTF-Lab/backend/routes/challenges.js:187:23","timestamp":"2026-10-28 16:18:18.650"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 16:19:52.713"}
+{"level":"info","message":"✓ Toutes les routes montées sous /api/v1","timestamp":"2026-10-28 16:19:53.714"}
+{"level":"info","message":"Synchronisation du schéma avec Sequelize...","timestamp":"2026-10-28 16:19:53.715"}
+{"level":"info","message":"✓ Schéma synchronisé","timestamp":"2026-10-28 16:19:53.898"}
+{"level":"info","message":"✓ Templates DB legacy synchronisés","timestamp":"2026-10-28 16:19:54.012"}
+{"level":"info","message":"✓ Schéma de base de données synchronisé","timestamp":"2026-10-28 16:19:54.012"}
+{"level":"info","message":"Connexion Redis: redis://localhost:6379","timestamp":"2026-10-28 16:19:54.013"}
+{"level":"info","message":"✓ Redis connecté","timestamp":"2026-10-28 16:19:54.047"}
+{"level":"info","message":"✓ Redis initialisé","timestamp":"2026-10-28 16:19:54.057"}
+{"level":"info","message":"✓ 13 templates filesystem détectés","timestamp":"2026-10-28 16:19:54.085"}
+{"level":"info","message":"🚀 Serveur CTF démarré sur http://0.0.0.0:3000","timestamp":"2026-10-28 16:19:54.096"}
+{"level":"info","message":"Environnement: development","timestamp":"2026-10-28 16:19:54.096"}
+{"level":"info","message":"État CTF: paused","timestamp":"2026-10-28 16:19:54.096"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 16:20:19.390"}
+{"level":"info","message":"✓ Toutes les routes montées sous /api/v1","timestamp":"2026-10-28 16:20:20.325"}
+{"level":"info","message":"Synchronisation du schéma avec Sequelize...","timestamp":"2026-10-28 16:20:20.326"}
+{"level":"info","message":"✓ Schéma synchronisé","timestamp":"2026-10-28 16:20:20.505"}
+{"level":"info","message":"✓ Templates DB legacy synchronisés","timestamp":"2026-10-28 16:20:20.571"}
+{"level":"info","message":"✓ Schéma de base de données synchronisé","timestamp":"2026-10-28 16:20:20.572"}
+{"level":"info","message":"Connexion Redis: redis://localhost:6379","timestamp":"2026-10-28 16:20:20.572"}
+{"level":"info","message":"✓ Redis connecté","timestamp":"2026-10-28 16:20:20.607"}
+{"level":"info","message":"✓ Redis initialisé","timestamp":"2026-10-28 16:20:20.615"}
+{"level":"info","message":"✓ 13 templates filesystem détectés","timestamp":"2026-10-28 16:20:20.647"}
+{"level":"info","message":"🚀 Serveur CTF démarré sur http://0.0.0.0:3000","timestamp":"2026-10-28 16:20:20.657"}
+{"level":"info","message":"Environnement: development","timestamp":"2026-10-28 16:20:20.657"}
+{"level":"info","message":"État CTF: paused","timestamp":"2026-10-28 16:20:20.658"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 16:20:25.702"}
+{"level":"info","message":"✓ Toutes les routes montées sous /api/v1","timestamp":"2026-10-28 16:20:26.678"}
+{"level":"info","message":"Synchronisation du schéma avec Sequelize...","timestamp":"2026-10-28 16:20:26.681"}
+{"level":"info","message":"✓ Schéma synchronisé","timestamp":"2026-10-28 16:20:26.920"}
+{"level":"info","message":"✓ Templates DB legacy synchronisés","timestamp":"2026-10-28 16:20:26.987"}
+{"level":"info","message":"✓ Schéma de base de données synchronisé","timestamp":"2026-10-28 16:20:26.987"}
+{"level":"info","message":"Connexion Redis: redis://localhost:6379","timestamp":"2026-10-28 16:20:26.988"}
+{"level":"info","message":"✓ Redis connecté","timestamp":"2026-10-28 16:20:27.022"}
+{"level":"info","message":"✓ Redis initialisé","timestamp":"2026-10-28 16:20:27.031"}
+{"level":"info","message":"✓ 13 templates filesystem détectés","timestamp":"2026-10-28 16:20:27.056"}
+{"level":"info","message":"🚀 Serveur CTF démarré sur http://0.0.0.0:3000","timestamp":"2026-10-28 16:20:27.065"}
+{"level":"info","message":"Environnement: development","timestamp":"2026-10-28 16:20:27.066"}
+{"level":"info","message":"État CTF: paused","timestamp":"2026-10-28 16:20:27.067"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 16:20:46.741"}
+{"level":"info","message":"✓ Toutes les routes montées sous /api/v1","timestamp":"2026-10-28 16:20:48.399"}
+{"level":"info","message":"Synchronisation du schéma avec Sequelize...","timestamp":"2026-10-28 16:20:48.399"}
+{"level":"info","message":"✓ Schéma synchronisé","timestamp":"2026-10-28 16:20:48.567"}
+{"level":"info","message":"✓ Templates DB legacy synchronisés","timestamp":"2026-10-28 16:20:48.642"}
+{"level":"info","message":"✓ Schéma de base de données synchronisé","timestamp":"2026-10-28 16:20:48.642"}
+{"level":"info","message":"Connexion Redis: redis://localhost:6379","timestamp":"2026-10-28 16:20:48.643"}
+{"level":"info","message":"✓ Redis connecté","timestamp":"2026-10-28 16:20:48.677"}
+{"level":"info","message":"✓ Redis initialisé","timestamp":"2026-10-28 16:20:48.682"}
+{"level":"info","message":"✓ 13 templates filesystem détectés","timestamp":"2026-10-28 16:20:48.716"}
+{"level":"info","message":"🚀 Serveur CTF démarré sur http://0.0.0.0:3000","timestamp":"2026-10-28 16:20:48.728"}
+{"level":"info","message":"Environnement: development","timestamp":"2026-10-28 16:20:48.729"}
+{"level":"info","message":"État CTF: paused","timestamp":"2026-10-28 16:20:48.729"}
+{"error":"randomBytes is not defined","level":"error","message":"Erreur interne non gérée","method":"GET","path":"/api/v1/challenges/chal-ASmM8Yxq/flag/token","stack":"ReferenceError: randomBytes is not defined\n    at Object.getOrCreateFlagAccessToken (/home/jjc/Documents/Projects/CTF-Lab/backend/services/flagAdminService.js:112:19)\n    at async /home/jjc/Documents/Projects/CTF-Lab/backend/routes/challenges.js:187:23","timestamp":"2026-10-28 16:21:14.993"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 16:24:11.178"}
+{"level":"info","message":"✓ Toutes les routes montées sous /api/v1","timestamp":"2026-10-28 16:24:11.931"}
+{"level":"info","message":"Synchronisation du schéma avec Sequelize...","timestamp":"2026-10-28 16:24:11.932"}
+{"level":"info","message":"✓ Schéma synchronisé","timestamp":"2026-10-28 16:24:12.125"}
+{"level":"info","message":"✓ Templates DB legacy synchronisés","timestamp":"2026-10-28 16:24:12.246"}
+{"level":"info","message":"✓ Schéma de base de données synchronisé","timestamp":"2026-10-28 16:24:12.246"}
+{"level":"info","message":"Connexion Redis: redis://localhost:6379","timestamp":"2026-10-28 16:24:12.248"}
+{"level":"info","message":"✓ Redis connecté","timestamp":"2026-10-28 16:24:12.311"}
+{"level":"info","message":"✓ Redis initialisé","timestamp":"2026-10-28 16:24:12.319"}
+{"level":"info","message":"✓ 13 templates filesystem détectés","timestamp":"2026-10-28 16:24:12.345"}
+{"level":"info","message":"🚀 Serveur CTF démarré sur http://0.0.0.0:3000","timestamp":"2026-10-28 16:24:12.352"}
+{"level":"info","message":"Environnement: development","timestamp":"2026-10-28 16:24:12.352"}
+{"level":"info","message":"État CTF: paused","timestamp":"2026-10-28 16:24:12.353"}
+{"level":"info","message":"Signal SIGINT reçu. Arrêt en cours...","timestamp":"2026-10-28 16:24:22.900"}
+{"level":"info","message":"Serveur HTTP fermé","timestamp":"2026-10-28 16:24:22.908"}
+{"level":"info","message":"Connexion SQLite fermée","timestamp":"2026-10-28 16:24:22.918"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 16:25:56.991"}
+{"level":"info","message":"✓ Toutes les routes montées sous /api/v1","timestamp":"2026-10-28 16:25:57.495"}
+{"level":"info","message":"Synchronisation du schéma avec Sequelize...","timestamp":"2026-10-28 16:25:57.495"}
+{"level":"info","message":"✓ Schéma synchronisé","timestamp":"2026-10-28 16:25:57.670"}
+{"level":"info","message":"✓ Templates DB legacy synchronisés","timestamp":"2026-10-28 16:25:57.729"}
+{"level":"info","message":"✓ Schéma de base de données synchronisé","timestamp":"2026-10-28 16:25:57.729"}
+{"level":"info","message":"Connexion Redis: redis://localhost:6379","timestamp":"2026-10-28 16:25:57.730"}
+{"level":"info","message":"✓ Redis connecté","timestamp":"2026-10-28 16:25:57.757"}
+{"level":"info","message":"✓ Redis initialisé","timestamp":"2026-10-28 16:25:57.768"}
+{"level":"info","message":"✓ 13 templates filesystem détectés","timestamp":"2026-10-28 16:25:57.790"}
+{"level":"info","message":"🚀 Serveur CTF démarré sur http://0.0.0.0:3000","timestamp":"2026-10-28 16:25:57.794"}
+{"level":"info","message":"Environnement: development","timestamp":"2026-10-28 16:25:57.794"}
+{"level":"info","message":"État CTF: paused","timestamp":"2026-10-28 16:25:57.795"}
+{"error":"randomBytes is not defined","level":"error","message":"Erreur interne non gérée","method":"GET","path":"/api/v1/challenges/chal-ASmM8Yxq/flag/token","stack":"ReferenceError: randomBytes is not defined\n    at Object.getOrCreateFlagAccessToken (/home/jjc/Documents/Projects/CTF-Lab/backend/services/flagAdminService.js:112:19)\n    at async /home/jjc/Documents/Projects/CTF-Lab/backend/routes/challenges.js:187:23","timestamp":"2026-10-28 16:26:15.063"}
+{"error":"randomBytes is not defined","level":"error","message":"Erreur interne non gérée","method":"GET","path":"/api/v1/challenges/chal-ASmM8Yxq/flag/token","stack":"ReferenceError: randomBytes is not defined\n    at Object.getOrCreateFlagAccessToken (/home/jjc/Documents/Projects/CTF-Lab/backend/services/flagAdminService.js:112:19)\n    at async /home/jjc/Documents/Projects/CTF-Lab/backend/routes/challenges.js:187:23","timestamp":"2026-10-28 16:26:27.550"}
+{"level":"info","message":"Signal SIGINT reçu. Arrêt en cours...","timestamp":"2026-10-28 16:27:07.822"}
+{"level":"info","message":"Serveur HTTP fermé","timestamp":"2026-10-28 16:27:07.835"}
+{"level":"info","message":"Connexion SQLite fermée","timestamp":"2026-10-28 16:27:07.845"}
+{"level":"warn","message":"Redis: connexion fermée","timestamp":"2026-10-28 16:27:07.852"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 16:28:51.203"}
+{"level":"info","message":"✓ Toutes les routes montées sous /api/v1","timestamp":"2026-10-28 16:28:51.709"}
+{"level":"info","message":"Synchronisation du schéma avec Sequelize...","timestamp":"2026-10-28 16:28:51.710"}
+{"level":"info","message":"✓ Schéma synchronisé","timestamp":"2026-10-28 16:28:51.837"}
+{"level":"info","message":"✓ Templates DB legacy synchronisés","timestamp":"2026-10-28 16:28:51.895"}
+{"level":"info","message":"✓ Schéma de base de données synchronisé","timestamp":"2026-10-28 16:28:51.895"}
+{"level":"info","message":"Connexion Redis: redis://localhost:6379","timestamp":"2026-10-28 16:28:51.896"}
+{"level":"info","message":"✓ Redis connecté","timestamp":"2026-10-28 16:28:51.927"}
+{"level":"info","message":"✓ Redis initialisé","timestamp":"2026-10-28 16:28:51.939"}
+{"level":"info","message":"✓ 13 templates filesystem détectés","timestamp":"2026-10-28 16:28:51.965"}
+{"level":"info","message":"🚀 Serveur CTF démarré sur http://0.0.0.0:3000","timestamp":"2026-10-28 16:28:51.970"}
+{"level":"info","message":"Environnement: development","timestamp":"2026-10-28 16:28:51.971"}
+{"level":"info","message":"État CTF: paused","timestamp":"2026-10-28 16:28:51.971"}
+{"code":"AUTH_TOKEN_EXPIRED","level":"warn","message":"Votre session a expiré. Veuillez vous reconnecter.","path":"/api/v1/challenges/chal-ASmM8Yxq/flag/token","timestamp":"2026-10-28 16:28:55.524"}
+{"ip":"127.0.0.1","level":"info","message":"Login réussi: admin","timestamp":"2026-10-28 16:29:25.939","userId":"u-MCNU1Og7"}
+{"ip":"127.0.0.1","level":"info","message":"Login réussi: testuser","timestamp":"2026-10-28 16:29:31.459","userId":"u-nYT8KHH1"}
+{"error":"flagAdminService.validateFlagAccessToken is not a function","level":"error","message":"Erreur interne non gérée","method":"GET","path":"/api/v1/challenges/chal-ASmM8Yxq/flag","stack":"TypeError: flagAdminService.validateFlagAccessToken is not a function\n    at /home/jjc/Documents/Projects/CTF-Lab/backend/routes/challenges.js:201:47\n    at Layer.handle [as handle_request] (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/express/lib/router/layer.js:95:5)\n    at next (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/express/lib/router/route.js:149:13)\n    at authenticate (/home/jjc/Documents/Projects/CTF-Lab/backend/middleware/authenticate.js:41:9)","timestamp":"2026-10-28 16:30:06.619"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 16:31:02.733"}
+{"level":"info","message":"✓ Toutes les routes montées sous /api/v1","timestamp":"2026-10-28 16:31:04.063"}
+{"level":"info","message":"Synchronisation du schéma avec Sequelize...","timestamp":"2026-10-28 16:31:04.064"}
+{"level":"info","message":"✓ Schéma synchronisé","timestamp":"2026-10-28 16:31:04.346"}
+{"level":"info","message":"✓ Templates DB legacy synchronisés","timestamp":"2026-10-28 16:31:04.424"}
+{"level":"info","message":"✓ Schéma de base de données synchronisé","timestamp":"2026-10-28 16:31:04.425"}
+{"level":"info","message":"Connexion Redis: redis://localhost:6379","timestamp":"2026-10-28 16:31:04.426"}
+{"level":"info","message":"✓ Redis connecté","timestamp":"2026-10-28 16:31:04.478"}
+{"level":"info","message":"✓ Redis initialisé","timestamp":"2026-10-28 16:31:04.491"}
+{"level":"info","message":"✓ 13 templates filesystem détectés","timestamp":"2026-10-28 16:31:04.524"}
+{"level":"info","message":"🚀 Serveur CTF démarré sur http://0.0.0.0:3000","timestamp":"2026-10-28 16:31:04.531"}
+{"level":"info","message":"Environnement: development","timestamp":"2026-10-28 16:31:04.532"}
+{"level":"info","message":"État CTF: paused","timestamp":"2026-10-28 16:31:04.532"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 16:31:07.541"}
+{"level":"info","message":"✓ Toutes les routes montées sous /api/v1","timestamp":"2026-10-28 16:31:08.775"}
+{"level":"info","message":"Synchronisation du schéma avec Sequelize...","timestamp":"2026-10-28 16:31:08.775"}
+{"level":"info","message":"✓ Schéma synchronisé","timestamp":"2026-10-28 16:31:08.947"}
+{"level":"info","message":"✓ Templates DB legacy synchronisés","timestamp":"2026-10-28 16:31:09.014"}
+{"level":"info","message":"✓ Schéma de base de données synchronisé","timestamp":"2026-10-28 16:31:09.015"}
+{"level":"info","message":"Connexion Redis: redis://localhost:6379","timestamp":"2026-10-28 16:31:09.016"}
+{"level":"info","message":"✓ Redis connecté","timestamp":"2026-10-28 16:31:09.052"}
+{"level":"info","message":"✓ Redis initialisé","timestamp":"2026-10-28 16:31:09.058"}
+{"level":"info","message":"✓ 13 templates filesystem détectés","timestamp":"2026-10-28 16:31:09.086"}
+{"level":"info","message":"🚀 Serveur CTF démarré sur http://0.0.0.0:3000","timestamp":"2026-10-28 16:31:09.092"}
+{"level":"info","message":"Environnement: development","timestamp":"2026-10-28 16:31:09.092"}
+{"level":"info","message":"État CTF: paused","timestamp":"2026-10-28 16:31:09.093"}
+{"level":"info","message":"First blood: team team-iCrsWDcy sur challenge chal-ASmM8Yxq","timestamp":"2026-10-28 16:32:13.274"}
+{"level":"info","message":"Flag correct: team team-iCrsWDcy sur challenge chal-ASmM8Yxq (+200 pts)","timestamp":"2026-10-28 16:32:13.275"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 16:37:09.345"}
+{"level":"info","message":"✓ Toutes les routes montées sous /api/v1","timestamp":"2026-10-28 16:37:10.608"}
+{"level":"info","message":"Synchronisation du schéma avec Sequelize...","timestamp":"2026-10-28 16:37:10.609"}
+{"level":"info","message":"✓ Schéma synchronisé","timestamp":"2026-10-28 16:37:10.721"}
+{"level":"info","message":"✓ Templates DB legacy synchronisés","timestamp":"2026-10-28 16:37:10.775"}
+{"level":"info","message":"✓ Schéma de base de données synchronisé","timestamp":"2026-10-28 16:37:10.775"}
+{"level":"info","message":"Connexion Redis: redis://localhost:6379","timestamp":"2026-10-28 16:37:10.776"}
+{"level":"info","message":"✓ Redis connecté","timestamp":"2026-10-28 16:37:10.804"}
+{"level":"info","message":"✓ Redis initialisé","timestamp":"2026-10-28 16:37:10.814"}
+{"level":"info","message":"✓ 0 templates filesystem détectés","timestamp":"2026-10-28 16:37:10.816"}
+{"level":"info","message":"🚀 Serveur CTF démarré sur http://0.0.0.0:3000","timestamp":"2026-10-28 16:37:10.823"}
+{"level":"info","message":"Environnement: development","timestamp":"2026-10-28 16:37:10.824"}
+{"level":"info","message":"État CTF: paused","timestamp":"2026-10-28 16:37:10.824"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 16:37:41.004"}
+{"level":"info","message":"✓ Toutes les routes montées sous /api/v1","timestamp":"2026-10-28 16:37:42.233"}
+{"level":"info","message":"Synchronisation du schéma avec Sequelize...","timestamp":"2026-10-28 16:37:42.236"}
+{"level":"info","message":"✓ Schéma synchronisé","timestamp":"2026-10-28 16:37:42.504"}
+{"level":"info","message":"✓ Templates DB legacy synchronisés","timestamp":"2026-10-28 16:37:42.597"}
+{"level":"info","message":"✓ Schéma de base de données synchronisé","timestamp":"2026-10-28 16:37:42.597"}
+{"level":"info","message":"Connexion Redis: redis://localhost:6379","timestamp":"2026-10-28 16:37:42.598"}
+{"level":"info","message":"✓ Redis connecté","timestamp":"2026-10-28 16:37:42.623"}
+{"level":"info","message":"✓ Redis initialisé","timestamp":"2026-10-28 16:37:42.630"}
+{"level":"info","message":"✓ 0 templates filesystem détectés","timestamp":"2026-10-28 16:37:42.632"}
+{"level":"info","message":"🚀 Serveur CTF démarré sur http://0.0.0.0:3000","timestamp":"2026-10-28 16:37:42.640"}
+{"level":"info","message":"Environnement: development","timestamp":"2026-10-28 16:37:42.641"}
+{"level":"info","message":"État CTF: paused","timestamp":"2026-10-28 16:37:42.641"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 16:37:44.799"}
+{"level":"info","message":"✓ Toutes les routes montées sous /api/v1","timestamp":"2026-10-28 16:37:45.540"}
+{"level":"info","message":"Synchronisation du schéma avec Sequelize...","timestamp":"2026-10-28 16:37:45.541"}
+{"level":"info","message":"✓ Schéma synchronisé","timestamp":"2026-10-28 16:37:45.671"}
+{"level":"info","message":"✓ Templates DB legacy synchronisés","timestamp":"2026-10-28 16:37:45.726"}
+{"level":"info","message":"✓ Schéma de base de données synchronisé","timestamp":"2026-10-28 16:37:45.727"}
+{"level":"info","message":"Connexion Redis: redis://localhost:6379","timestamp":"2026-10-28 16:37:45.728"}
+{"level":"info","message":"✓ Redis connecté","timestamp":"2026-10-28 16:37:45.753"}
+{"level":"info","message":"✓ Redis initialisé","timestamp":"2026-10-28 16:37:45.758"}
+{"level":"info","message":"✓ 0 templates filesystem détectés","timestamp":"2026-10-28 16:37:45.761"}
+{"level":"info","message":"🚀 Serveur CTF démarré sur http://0.0.0.0:3000","timestamp":"2026-10-28 16:37:45.767"}
+{"level":"info","message":"Environnement: development","timestamp":"2026-10-28 16:37:45.768"}
+{"level":"info","message":"État CTF: paused","timestamp":"2026-10-28 16:37:45.768"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 16:38:40.882"}
+{"level":"info","message":"✓ Toutes les routes montées sous /api/v1","timestamp":"2026-10-28 16:38:41.396"}
+{"level":"info","message":"Synchronisation du schéma avec Sequelize...","timestamp":"2026-10-28 16:38:41.397"}
+{"level":"info","message":"✓ Schéma synchronisé","timestamp":"2026-10-28 16:38:41.515"}
+{"level":"info","message":"✓ Templates DB legacy synchronisés","timestamp":"2026-10-28 16:38:41.577"}
+{"level":"info","message":"✓ Schéma de base de données synchronisé","timestamp":"2026-10-28 16:38:41.578"}
+{"level":"info","message":"Connexion Redis: redis://localhost:6379","timestamp":"2026-10-28 16:38:41.581"}
+{"level":"info","message":"✓ Redis connecté","timestamp":"2026-10-28 16:38:41.609"}
+{"level":"info","message":"✓ Redis initialisé","timestamp":"2026-10-28 16:38:41.623"}
+{"level":"info","message":"Signal SIGINT reçu. Arrêt en cours...","timestamp":"2026-10-28 16:40:05.503"}
+{"level":"info","message":"Serveur HTTP fermé","timestamp":"2026-10-28 16:40:05.506"}
+{"level":"info","message":"Connexion SQLite fermée","timestamp":"2026-10-28 16:40:05.513"}
+{"level":"warn","message":"Redis: connexion fermée","timestamp":"2026-10-28 16:40:05.519"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 16:40:08.599"}
+{"level":"info","message":"✓ Toutes les routes montées sous /api/v1","timestamp":"2026-10-28 16:40:09.104"}
+{"level":"info","message":"Synchronisation du schéma avec Sequelize...","timestamp":"2026-10-28 16:40:09.105"}
+{"level":"info","message":"✓ Schéma synchronisé","timestamp":"2026-10-28 16:40:09.218"}
+{"level":"info","message":"✓ Templates DB legacy synchronisés","timestamp":"2026-10-28 16:40:09.285"}
+{"level":"info","message":"✓ Schéma de base de données synchronisé","timestamp":"2026-10-28 16:40:09.286"}
+{"level":"info","message":"Connexion Redis: redis://localhost:6379","timestamp":"2026-10-28 16:40:09.287"}
+{"level":"info","message":"✓ Redis connecté","timestamp":"2026-10-28 16:40:09.311"}
+{"level":"info","message":"✓ Redis initialisé","timestamp":"2026-10-28 16:40:09.323"}
+{"level":"info","message":"✓ 0 templates filesystem détectés","timestamp":"2026-10-28 16:40:09.325"}
+{"level":"info","message":"🚀 Serveur CTF démarré sur http://0.0.0.0:3000","timestamp":"2026-10-28 16:40:09.331"}
+{"level":"info","message":"Environnement: development","timestamp":"2026-10-28 16:40:09.331"}
+{"level":"info","message":"État CTF: paused","timestamp":"2026-10-28 16:40:09.331"}
+{"level":"info","message":"Signal SIGINT reçu. Arrêt en cours...","timestamp":"2026-10-28 16:40:12.242"}
+{"level":"info","message":"Serveur HTTP fermé","timestamp":"2026-10-28 16:40:12.250"}
+{"level":"info","message":"Connexion SQLite fermée","timestamp":"2026-10-28 16:40:12.262"}
+{"level":"warn","message":"Redis: connexion fermée","timestamp":"2026-10-28 16:40:12.270"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 16:47:51.638"}
+{"level":"info","message":"✓ Toutes les routes montées sous /api/v1","timestamp":"2026-10-28 16:47:52.150"}
+{"level":"info","message":"Synchronisation du schéma avec Sequelize...","timestamp":"2026-10-28 16:47:52.151"}
+{"level":"info","message":"✓ Schéma synchronisé","timestamp":"2026-10-28 16:47:52.341"}
+{"level":"info","message":"✓ Templates DB legacy synchronisés","timestamp":"2026-10-28 16:47:52.356"}
+{"level":"info","message":"✓ Schéma de base de données synchronisé","timestamp":"2026-10-28 16:47:52.357"}
+{"level":"info","message":"Connexion Redis: redis://localhost:6379","timestamp":"2026-10-28 16:47:52.358"}
+{"level":"info","message":"✓ Redis connecté","timestamp":"2026-10-28 16:47:52.394"}
+{"level":"info","message":"✓ Redis initialisé","timestamp":"2026-10-28 16:47:52.409"}
+{"level":"info","message":"✓ 0 templates filesystem détectés","timestamp":"2026-10-28 16:47:52.411"}
+{"level":"info","message":"🚀 Serveur CTF démarré sur http://0.0.0.0:3000","timestamp":"2026-10-28 16:47:52.421"}
+{"level":"info","message":"Environnement: development","timestamp":"2026-10-28 16:47:52.421"}
+{"level":"info","message":"État CTF: paused","timestamp":"2026-10-28 16:47:52.421"}
+{"ip":"127.0.0.1","level":"info","message":"Login réussi: admin","timestamp":"2026-10-28 16:49:48.391","userId":"u-MCNU1Og7"}
+{"code":"NOT_FOUND","level":"warn","message":"Template introuvable.","path":"/api/v1/admin/site-templates/corp-login","timestamp":"2026-10-28 16:51:48.617"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 16:55:06.618"}
+{"level":"info","message":"✓ Toutes les routes montées sous /api/v1","timestamp":"2026-10-28 16:55:07.745"}
+{"level":"info","message":"Synchronisation du schéma avec Sequelize...","timestamp":"2026-10-28 16:55:07.746"}
+{"level":"info","message":"✓ Schéma synchronisé","timestamp":"2026-10-28 16:55:07.934"}
+{"level":"info","message":"✓ Templates DB legacy synchronisés","timestamp":"2026-10-28 16:55:07.951"}
+{"level":"info","message":"✓ Schéma de base de données synchronisé","timestamp":"2026-10-28 16:55:07.951"}
+{"level":"info","message":"Connexion Redis: redis://localhost:6379","timestamp":"2026-10-28 16:55:07.954"}
+{"level":"info","message":"✓ Redis connecté","timestamp":"2026-10-28 16:55:08.012"}
+{"level":"info","message":"✓ Redis initialisé","timestamp":"2026-10-28 16:55:08.022"}
+{"level":"warn","message":"Template ignoré (manifeste invalide): corp-login — JSON invalide pour corp-login: Unexpected end of JSON input","timestamp":"2026-10-28 16:55:08.025"}
+{"level":"info","message":"✓ 0 templates filesystem détectés","timestamp":"2026-10-28 16:55:08.026"}
+{"level":"info","message":"🚀 Serveur CTF démarré sur http://0.0.0.0:3000","timestamp":"2026-10-28 16:55:08.043"}
+{"level":"info","message":"Environnement: development","timestamp":"2026-10-28 16:55:08.043"}
+{"level":"info","message":"État CTF: paused","timestamp":"2026-10-28 16:55:08.043"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 16:55:12.527"}
+{"level":"info","message":"✓ Toutes les routes montées sous /api/v1","timestamp":"2026-10-28 16:55:13.100"}
+{"level":"info","message":"Synchronisation du schéma avec Sequelize...","timestamp":"2026-10-28 16:55:13.102"}
+{"level":"info","message":"✓ Schéma synchronisé","timestamp":"2026-10-28 16:55:13.215"}
+{"level":"info","message":"✓ Templates DB legacy synchronisés","timestamp":"2026-10-28 16:55:13.225"}
+{"level":"info","message":"✓ Schéma de base de données synchronisé","timestamp":"2026-10-28 16:55:13.226"}
+{"level":"info","message":"Connexion Redis: redis://localhost:6379","timestamp":"2026-10-28 16:55:13.226"}
+{"level":"info","message":"✓ Redis connecté","timestamp":"2026-10-28 16:55:13.256"}
+{"level":"info","message":"✓ Redis initialisé","timestamp":"2026-10-28 16:55:13.264"}
+{"level":"warn","message":"Template ignoré (point d'entrée manquant): corp-login → index.html","timestamp":"2026-10-28 16:55:13.266"}
+{"level":"info","message":"✓ 0 templates filesystem détectés","timestamp":"2026-10-28 16:55:13.267"}
+{"level":"info","message":"🚀 Serveur CTF démarré sur http://0.0.0.0:3000","timestamp":"2026-10-28 16:55:13.274"}
+{"level":"info","message":"Environnement: development","timestamp":"2026-10-28 16:55:13.274"}
+{"level":"info","message":"État CTF: paused","timestamp":"2026-10-28 16:55:13.275"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 16:55:43.737"}
+{"level":"info","message":"✓ Toutes les routes montées sous /api/v1","timestamp":"2026-10-28 16:55:45.061"}
+{"level":"info","message":"Synchronisation du schéma avec Sequelize...","timestamp":"2026-10-28 16:55:45.065"}
+{"level":"info","message":"✓ Schéma synchronisé","timestamp":"2026-10-28 16:55:45.419"}
+{"level":"info","message":"✓ Templates DB legacy synchronisés","timestamp":"2026-10-28 16:55:45.431"}
+{"level":"info","message":"✓ Schéma de base de données synchronisé","timestamp":"2026-10-28 16:55:45.432"}
+{"level":"info","message":"Connexion Redis: redis://localhost:6379","timestamp":"2026-10-28 16:55:45.433"}
+{"level":"info","message":"✓ Redis connecté","timestamp":"2026-10-28 16:55:45.462"}
+{"level":"info","message":"✓ Redis initialisé","timestamp":"2026-10-28 16:55:45.469"}
+{"level":"info","message":"✓ 2 templates filesystem détectés","timestamp":"2026-10-28 16:55:45.491"}
+{"level":"info","message":"🚀 Serveur CTF démarré sur http://0.0.0.0:3000","timestamp":"2026-10-28 16:55:45.494"}
+{"level":"info","message":"Environnement: development","timestamp":"2026-10-28 16:55:45.495"}
+{"level":"info","message":"État CTF: paused","timestamp":"2026-10-28 16:55:45.495"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 16:56:22.622"}
+{"level":"info","message":"✓ Toutes les routes montées sous /api/v1","timestamp":"2026-10-28 16:56:23.514"}
+{"level":"info","message":"Synchronisation du schéma avec Sequelize...","timestamp":"2026-10-28 16:56:23.516"}
+{"level":"info","message":"✓ Schéma synchronisé","timestamp":"2026-10-28 16:56:23.845"}
+{"level":"info","message":"✓ Templates DB legacy synchronisés","timestamp":"2026-10-28 16:56:23.864"}
+{"level":"info","message":"✓ Schéma de base de données synchronisé","timestamp":"2026-10-28 16:56:23.865"}
+{"level":"info","message":"Connexion Redis: redis://localhost:6379","timestamp":"2026-10-28 16:56:23.866"}
+{"level":"info","message":"✓ Redis connecté","timestamp":"2026-10-28 16:56:23.921"}
+{"level":"info","message":"✓ Redis initialisé","timestamp":"2026-10-28 16:56:23.937"}
+{"level":"info","message":"✓ 2 templates filesystem détectés","timestamp":"2026-10-28 16:56:23.967"}
+{"level":"info","message":"🚀 Serveur CTF démarré sur http://0.0.0.0:3000","timestamp":"2026-10-28 16:56:23.982"}
+{"level":"info","message":"Environnement: development","timestamp":"2026-10-28 16:56:23.982"}
+{"level":"info","message":"État CTF: paused","timestamp":"2026-10-28 16:56:23.982"}
+{"ip":"127.0.0.1","level":"info","message":"Login réussi: admin","timestamp":"2026-10-28 16:56:46.495","userId":"u-MCNU1Og7"}
+{"code":"VALIDATION_ERROR","level":"warn","message":"Les données fournies sont invalides.","path":"/api/v1/admin/site-templates/corp-login","timestamp":"2026-10-28 16:57:15.172"}
+{"error":"SQLITE_CONSTRAINT: FOREIGN KEY constraint failed","level":"error","message":"Erreur interne non gérée","method":"POST","path":"/api/v1/admin/sites","stack":"Error\n    at Database.<anonymous> (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/dialects/sqlite/query.js:185:27)\n    at /home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/dialects/sqlite/query.js:183:50\n    at new Promise (<anonymous>)\n    at Query.run (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/dialects/sqlite/query.js:183:12)\n    at /home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/sequelize.js:315:28\n    at async SQLiteQueryInterface.insert (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/dialects/abstract/query-interface.js:308:21)\n    at async model.save (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:2490:35)\n    at async Site.create (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:1362:12)\n    at async Object.createSite (/home/jjc/Documents/Projects/CTF-Lab/backend/services/siteService.js:156:9)\n    at async /home/jjc/Documents/Projects/CTF-Lab/backend/routes/admin/sites.js:35:22","timestamp":"2026-10-28 16:57:35.085"}
+{"error":"SQLITE_CONSTRAINT: FOREIGN KEY constraint failed","level":"error","message":"Erreur interne non gérée","method":"POST","path":"/api/v1/admin/sites","stack":"Error\n    at Database.<anonymous> (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/dialects/sqlite/query.js:185:27)\n    at /home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/dialects/sqlite/query.js:183:50\n    at new Promise (<anonymous>)\n    at Query.run (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/dialects/sqlite/query.js:183:12)\n    at /home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/sequelize.js:315:28\n    at async SQLiteQueryInterface.insert (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/dialects/abstract/query-interface.js:308:21)\n    at async model.save (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:2490:35)\n    at async Site.create (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:1362:12)\n    at async Object.createSite (/home/jjc/Documents/Projects/CTF-Lab/backend/services/siteService.js:156:9)\n    at async /home/jjc/Documents/Projects/CTF-Lab/backend/routes/admin/sites.js:35:22","timestamp":"2026-10-28 16:57:44.235"}
+{"error":"SQLITE_CONSTRAINT: FOREIGN KEY constraint failed","level":"error","message":"Erreur interne non gérée","method":"POST","path":"/api/v1/admin/sites","stack":"Error\n    at Database.<anonymous> (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/dialects/sqlite/query.js:185:27)\n    at /home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/dialects/sqlite/query.js:183:50\n    at new Promise (<anonymous>)\n    at Query.run (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/dialects/sqlite/query.js:183:12)\n    at /home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/sequelize.js:315:28\n    at async SQLiteQueryInterface.insert (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/dialects/abstract/query-interface.js:308:21)\n    at async model.save (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:2490:35)\n    at async Site.create (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:1362:12)\n    at async Object.createSite (/home/jjc/Documents/Projects/CTF-Lab/backend/services/siteService.js:156:9)\n    at async /home/jjc/Documents/Projects/CTF-Lab/backend/routes/admin/sites.js:35:22","timestamp":"2026-10-28 16:58:04.961"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 17:00:07.181"}
+{"level":"info","message":"✓ Toutes les routes montées sous /api/v1","timestamp":"2026-10-28 17:00:08.139"}
+{"level":"info","message":"Synchronisation du schéma avec Sequelize...","timestamp":"2026-10-28 17:00:08.140"}
+{"level":"info","message":"✓ Schéma synchronisé","timestamp":"2026-10-28 17:00:08.265"}
+{"level":"info","message":"✓ Templates DB legacy synchronisés","timestamp":"2026-10-28 17:00:08.275"}
+{"level":"info","message":"✓ Schéma de base de données synchronisé","timestamp":"2026-10-28 17:00:08.276"}
+{"level":"info","message":"Connexion Redis: redis://localhost:6379","timestamp":"2026-10-28 17:00:08.276"}
+{"level":"info","message":"✓ Redis connecté","timestamp":"2026-10-28 17:00:08.317"}
+{"level":"info","message":"✓ Redis initialisé","timestamp":"2026-10-28 17:00:08.329"}
+{"level":"info","message":"✓ 2 templates filesystem détectés","timestamp":"2026-10-28 17:00:08.353"}
+{"level":"info","message":"🚀 Serveur CTF démarré sur http://0.0.0.0:3000","timestamp":"2026-10-28 17:00:08.365"}
+{"level":"info","message":"Environnement: development","timestamp":"2026-10-28 17:00:08.365"}
+{"level":"info","message":"État CTF: paused","timestamp":"2026-10-28 17:00:08.365"}
+{"level":"info","message":"Signal SIGINT reçu. Arrêt en cours...","timestamp":"2026-10-28 17:00:18.050"}
+{"level":"info","message":"Serveur HTTP fermé","timestamp":"2026-10-28 17:00:18.060"}
+{"level":"info","message":"Connexion SQLite fermée","timestamp":"2026-10-28 17:00:18.078"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 17:00:41.101"}
+{"level":"info","message":"✓ Toutes les routes montées sous /api/v1","timestamp":"2026-10-28 17:00:41.628"}
+{"level":"info","message":"Synchronisation du schéma avec Sequelize...","timestamp":"2026-10-28 17:00:41.629"}
+{"level":"info","message":"✓ Schéma synchronisé","timestamp":"2026-10-28 17:00:41.978"}
+{"level":"info","message":"✓ Templates DB legacy synchronisés","timestamp":"2026-10-28 17:00:41.998"}
+{"level":"info","message":"✓ Schéma de base de données synchronisé","timestamp":"2026-10-28 17:00:41.999"}
+{"level":"info","message":"Connexion Redis: redis://localhost:6379","timestamp":"2026-10-28 17:00:42.001"}
+{"level":"info","message":"✓ Redis connecté","timestamp":"2026-10-28 17:00:42.068"}
+{"level":"info","message":"✓ Redis initialisé","timestamp":"2026-10-28 17:00:42.085"}
+{"level":"info","message":"✓ 2 templates filesystem détectés","timestamp":"2026-10-28 17:00:42.125"}
+{"level":"info","message":"🚀 Serveur CTF démarré sur http://0.0.0.0:3000","timestamp":"2026-10-28 17:00:42.133"}
+{"level":"info","message":"Environnement: development","timestamp":"2026-10-28 17:00:42.134"}
+{"level":"info","message":"État CTF: paused","timestamp":"2026-10-28 17:00:42.134"}
+{"ip":"127.0.0.1","level":"info","message":"Login réussi: admin","timestamp":"2026-10-28 17:00:56.064","userId":"u-MCNU1Og7"}
+{"error":"SQLITE_CONSTRAINT: FOREIGN KEY constraint failed","level":"error","message":"Erreur interne non gérée","method":"POST","path":"/api/v1/admin/sites","stack":"Error\n    at Database.<anonymous> (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/dialects/sqlite/query.js:185:27)\n    at /home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/dialects/sqlite/query.js:183:50\n    at new Promise (<anonymous>)\n    at Query.run (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/dialects/sqlite/query.js:183:12)\n    at /home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/sequelize.js:315:28\n    at async SQLiteQueryInterface.insert (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/dialects/abstract/query-interface.js:308:21)\n    at async model.save (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:2490:35)\n    at async Site.create (/home/jjc/Documents/Projects/CTF-Lab/backend/node_modules/sequelize/lib/model.js:1362:12)\n    at async Object.createSite (/home/jjc/Documents/Projects/CTF-Lab/backend/services/siteService.js:156:9)\n    at async /home/jjc/Documents/Projects/CTF-Lab/backend/routes/admin/sites.js:35:22","timestamp":"2026-10-28 17:07:02.417"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 17:08:47.624"}
+{"level":"info","message":"✓ Toutes les routes montées sous /api/v1","timestamp":"2026-10-28 17:08:48.221"}
+{"level":"info","message":"Synchronisation du schéma avec Sequelize...","timestamp":"2026-10-28 17:08:48.222"}
+{"level":"info","message":"✓ Schéma synchronisé","timestamp":"2026-10-28 17:08:48.453"}
+{"level":"info","message":"✓ Templates DB legacy synchronisés","timestamp":"2026-10-28 17:08:48.464"}
+{"level":"info","message":"✓ Schéma de base de données synchronisé","timestamp":"2026-10-28 17:08:48.464"}
+{"level":"info","message":"Connexion Redis: redis://localhost:6379","timestamp":"2026-10-28 17:08:48.465"}
+{"level":"info","message":"✓ Redis connecté","timestamp":"2026-10-28 17:08:48.495"}
+{"level":"info","message":"✓ Redis initialisé","timestamp":"2026-10-28 17:08:48.503"}
+{"level":"info","message":"✓ 2 templates filesystem détectés","timestamp":"2026-10-28 17:08:48.530"}
+{"level":"info","message":"🚀 Serveur CTF démarré sur http://0.0.0.0:3000","timestamp":"2026-10-28 17:08:48.538"}
+{"level":"info","message":"Environnement: development","timestamp":"2026-10-28 17:08:48.539"}
+{"level":"info","message":"État CTF: paused","timestamp":"2026-10-28 17:08:48.539"}
+{"level":"info","message":"Signal SIGINT reçu. Arrêt en cours...","timestamp":"2026-10-28 17:18:33.571"}
+{"level":"info","message":"Serveur HTTP fermé","timestamp":"2026-10-28 17:18:33.575"}
+{"level":"info","message":"Connexion SQLite fermée","timestamp":"2026-10-28 17:18:33.585"}
+{"level":"warn","message":"Redis: connexion fermée","timestamp":"2026-10-28 17:18:33.593"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 17:18:35.712"}
+{"level":"info","message":"✓ Toutes les routes montées sous /api/v1","timestamp":"2026-10-28 17:18:36.305"}
+{"level":"info","message":"Synchronisation du schéma avec Sequelize...","timestamp":"2026-10-28 17:18:36.306"}
+{"level":"info","message":"✓ Schéma synchronisé","timestamp":"2026-10-28 17:18:36.543"}
+{"level":"info","message":"✓ Templates DB legacy synchronisés","timestamp":"2026-10-28 17:18:36.553"}
+{"level":"info","message":"✓ Schéma de base de données synchronisé","timestamp":"2026-10-28 17:18:36.553"}
+{"level":"info","message":"Connexion Redis: redis://localhost:6379","timestamp":"2026-10-28 17:18:36.554"}
+{"level":"info","message":"✓ Redis connecté","timestamp":"2026-10-28 17:18:36.593"}
+{"level":"info","message":"✓ Redis initialisé","timestamp":"2026-10-28 17:18:36.607"}
+{"level":"info","message":"✓ 2 templates filesystem détectés","timestamp":"2026-10-28 17:18:36.634"}
+{"level":"info","message":"🚀 Serveur CTF démarré sur http://0.0.0.0:3000","timestamp":"2026-10-28 17:18:36.641"}
+{"level":"info","message":"Environnement: development","timestamp":"2026-10-28 17:18:36.642"}
+{"level":"info","message":"État CTF: paused","timestamp":"2026-10-28 17:18:36.642"}
+{"ip":"127.0.0.1","level":"info","message":"Login réussi: admin","timestamp":"2026-10-28 17:18:45.495","userId":"u-MCNU1Og7"}
+{"level":"info","message":"Site créé: site-rxTDPiTO (Portail Acme, mode=config)","timestamp":"2026-10-28 17:18:53.376"}
+{"level":"info","message":"Site créé: site-56k5co1w (Portail Beta, mode=config)","timestamp":"2026-10-28 17:19:37.604"}
+{"level":"info","message":"Connexion SQLite: /home/jjc/Documents/Projects/CTF-Lab/backend/data/ctf.db","timestamp":"2026-10-28 17:41:41.188"}

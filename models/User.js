@@ -1,9 +1,7 @@
 const { DataTypes } = require('sequelize');
 const { getSequelize } = require('../config/database');
 const { generateId, PREFIXES } = require('../lib/ids');
-
 const sequelize = getSequelize();
-
 const User = sequelize.define('User', {
     id: { type: DataTypes.TEXT, primaryKey: true, defaultValue: () => generateId(PREFIXES.USER) },
     username: { type: DataTypes.TEXT, allowNull: false, unique: true },
@@ -16,10 +14,6 @@ const User = sequelize.define('User', {
     is_banned: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     ban_reason: { type: DataTypes.TEXT, allowNull: true },
     banned_at: { type: DataTypes.DATE, allowNull: true },
-    last_login_at: { type: DataTypes.DATE, allowNull: true },
-}, {
-    tableName: 'users',
-    indexes: [{ fields: ['username'] }, { fields: ['email'] }, { fields: ['role'] }],
-});
-
+    last_login_at: { type: DataTypes.DATE, allowNull: true }
+}, { tableName: 'users', indexes: [{ fields: ['username'] }, { fields: ['email'] }, { fields: ['role'] }] });
 module.exports = User;

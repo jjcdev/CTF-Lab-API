@@ -1,396 +1,313 @@
-# 📘 Documentation API — Plateforme CTF Air-Gapped
+# Documentation API — Plateforme CTF-Lab
 
-**Version : 3.1 — Consolidée & Sécurisée**
-**Date : 16 Octobre 2026**
-**Base URL :** `/api/v1`
-**Format d'erreur :** Universel structuré
-**Préfixe d'authentification :** `Authorization: Bearer <token>`
-
----
-
-## 📑 Table des matières
-
-1. [Métadonnées & Changelog](#1-métadonnées--changelog)
-2. [Principes généraux & sécurité](#2-principes-généraux--sécurité)
-3. [Modèle de menace CTF](#3-modèle-de-menace-ctf)
-4. [Conventions & codes HTTP](#4-conventions--codes-http)
-5. [Format d'erreur universel](#5-format-derreur-universel)
-6. [Catalogue des codes d'erreur](#6-catalogue-des-codes-derreur)
-7. [Authentification & profils](#7-authentification--profils)
-8. [Notifications personnelles](#8-notifications-personnelles)
-9. [Équipes — Cycle de vie complet](#9-équipes--cycle-de-vie-complet)
-10. [Demandes d'adhésion & invitations](#10-demandes-dadhésion--invitations)
-11. [Challenges — Workspace candidat](#11-challenges--workspace-candidat)
-12. [Contraintes d'équipe par challenge](#12-contraintes-déquipe-par-challenge)
-13. [Indices (Hints)](#13-indices-hints)
-14. [Terminal WebSocket](#14-terminal-websocket)
-15. [Sites fictifs & Flags dynamiques](#15-sites-fictifs--flags-dynamiques)
-16. [Scoreboard](#16-scoreboard)
-17. [Administration — Paramètres globaux](#17-administration--paramètres-globaux)
-18. [Administration — Challenges](#18-administration--challenges)
-19. [Administration — Sites fictifs & templates](#19-administration--sites-fictifs--templates)
-20. [Administration — Utilisateurs & Équipes](#20-administration--utilisateurs--équipes)
-21. [Administration — Réseau](#21-administration--réseau)
-22. [Administration — Sécurité & Audit](#22-administration--sécurité--audit)
-23. [Administration — Conteneurs](#23-administration--conteneurs)
-24. [Administration — Dashboard & Exports](#24-administration--dashboard--exports)
-25. [Messages système](#25-messages-système)
-26. [Santé & statut](#26-santé--statut)
-27. [Annexe — Index complet des routes](#27-annexe--index-complet-des-routes)
+Version API : 3.2
+Auteur : @jjc
+Date : 28 Octobre 2026
+Base URL : `/api/v1`
+Format d'erreur : Universel structuré
+Préfixe d'authentification : `Authorization: Bearer <token>`
 
 ---
 
-## 1. Métadonnées & Changelog
+## Table des matières
+
+1. Métadonnées et changelog
+2. Principes généraux et sécurité
+3. Modèle de menace CTF
+4. Conventions et codes HTTP
+5. Format d'erreur universel
+6. Catalogue des codes d'erreur
+7. Authentification et profils
+8. Notifications personnelles
+9. Équipes — cycle de vie complet
+10. Demandes d'adhésion et invitations
+11. Challenges — workspace candidat
+12. Contraintes d'équipe par challenge
+13. Indices (hints)
+14. Terminal WebSocket
+15. Sites fictifs et flags dynamiques
+16. OSINT
+17. Scoreboard
+18. Administration — paramètres globaux
+19. Administration — challenges
+20. Administration — sites fictifs et templates
+21. Administration — utilisateurs et équipes
+22. Administration — réseau
+23. Administration — sécurité et audit
+24. Administration — conteneurs
+25. Administration — dashboard et exports
+26. Messages système
+27. Santé et statut
+28. Modèle de données
+29. Système de templates filesystem
+30. Variables d'environnement
+31. Annexe — index complet des routes
+
+---
+
+## 1. Métadonnées et changelog
 
 ### 1.1 Informations produit
 
 | Champ | Valeur |
 |-------|--------|
-| Nom | CTF-AirGapped |
-| Version API | 3.1 |
-| Date publication | 16 Octobre 2026 |
-| Auteur | Équipe CTF Lab |
-| Licence | Propriétaire — Usage éducatif interne |
+| Nom | CTF-Lab |
+| Version API | 3.2 |
+| Auteur | @jjc |
+| Date publication | 28 Octobre 2026 |
+| Licence | Propriétaire — usage éducatif interne |
 | Contact | admin@ctf.local |
 
-### 1.2 Changelog v3.0 → v3.1
+### 1.2 Changelog v3.1 → v3.2
 
-#### 🔒 Ajouts de sécurité majeurs
-
-| # | Modification | Justification |
-|---|--------------|---------------|
-| 1 | **Auth admin hybride** : JWT admin OU `X-Admin-Key` (header) | Évite la fuite de clé dans les logs/DevTools |
-| 2 | **Refresh tokens rotatifs** avec détection de réutilisation | Détection de vol de session |
-| 3 | **Rate limiting Redis distribué** avec seuils documentés | Anti-brute force |
-| 4 | **Verrouillage de compte** après 10 échecs login | Anti-brute force |
-| 5 | **Politique mot de passe stricte** (8+ chars, complexité) | Anti-mots de passe faibles |
-| 6 | **Audit trail complet** des actions admin | Traçabilité |
-| 7 | **WebSocket en `wss://`** obligatoire | Confidentialité du terminal |
-| 8 | **Token WS via `Sec-WebSocket-Protocol`** | Anti-fuite via logs |
-| 9 | **Token `X-CTF-Token`** avec cycle de vie documenté | Anti-vol de flag |
-| 10 | **Protection Zip Slip** sur tous les uploads | Anti-RCE |
-| 11 | **CSP stricte** + domaines séparés pour sites fictifs | Anti-XSS |
-| 12 | **Anti-multi-comptes** via liaison MAC | Anti-triche |
-| 13 | **Comparaison à temps constant** pour les mots de passe | Anti-timing attack |
-
-#### 🎯 Ajouts fonctionnels
+Sécurité et robustesse :
 
 | # | Modification | Justification |
 |---|--------------|---------------|
-| 14 | **Section 15** : Sites fictifs & Flags dynamiques | Nouvelles fonctionnalités |
-| 15 | **Section 19** : Administration des sites fictifs | Gestion admin |
-| 16 | **Route `GET /challenges/:id/flag`** | Accès flag dynamique |
-| 17 | **Routes admin flags** : `GET /admin/challenges/:id/flags`, `POST /admin/challenges/:id/regenerate-flag` | Régénération ciblée |
-| 18 | **Routes admin sites** : 13 nouveaux endpoints | CRUD sites |
-| 19 | **Routes admin templates** : 5 nouveaux endpoints | CRUD templates |
-| 20 | **Route `GET /admin/networks`** | Liste des réseaux |
-| 21 | **Route `GET /challenges/:id/files/:fileId`** | Téléchargement attachments |
-| 22 | **Champ `platformName`** dans `/health` et `/admin/settings` | Cohérence frontend |
-| 23 | **Champs `requiresJoinCode`, `acceptsJoinRequests`** dans `GET /teams` | Cohérence frontend |
+| 1 | Champ `binome_number` sur `Team`, nullable, unique | Association équipe-réseau physique |
+| 2 | Protection read-only des templates filesystem via API | Séparation source (disque) / instances (DB) |
+| 3 | Correction FK `sites.template_id` : contrainte supprimée | Autorise les IDs de template filesystem |
+| 4 | `FlagAccessToken.site_id` nullable | Flags dynamiques sans site associé |
+| 5 | Correction `randomBytes` manquant dans `flagAdminService` | Régénération de flags fonctionnelle |
+| 6 | `seedSystemTemplates` neutralisé | Plus de recréation des `tpl-*` legacy en DB |
 
-#### 🐛 Corrections d'incohérences
+Fonctionnel :
+
+| # | Modification | Justification |
+|---|--------------|---------------|
+| 7 | Système de templates filesystem (`backend/templates/`) | Templates réutilisables sans duplication |
+| 8 | Manifeste `template.config.json` par template | Déclaration point d'entrée et variables |
+| 9 | Substitution `{{var}}` (échappée) et `{{{var}}}` (brute) | Rendu sécurisé avec HTML riche |
+| 10 | Fusion variables site et manifeste sans matérialisation disque | Instances multiples sans copie |
+| 11 | Route `GET /admin/networks` | Liste de tous les réseaux configurés |
+| 12 | Route `POST /admin/teams` accepte `captainUsername` et `binomeNumber` | Création d'équipes par binôme |
+| 13 | Route `PUT /admin/teams/:id/binome` | Réassignation de binôme |
+| 14 | Route `GET /admin/users/search/by-username/:username` | Lookup pour scripts admin |
+| 15 | Route `GET /challenges/:id/files/:fileId` | Téléchargement attachments |
+| 16 | Routes OSINT candidat : `/challenges/:id/osint/*` | Recherche, vérification, graphe |
+| 17 | Routes OSINT admin : `/admin/challenges/:id/osint/*` | Configuration et review de preuves |
+| 18 | Champ `canMyTeamStart` dans `GET /challenges` | Aide à la décision frontend |
+| 19 | Champ `platformName` dans `/health` et `/admin/dashboard` | Cohérence frontend |
+| 20 | Route `/system/health` (alternative à `/api/v1/health`) | Double point de contrôle |
+
+Corrections d'incohérences :
 
 | # | Correction |
 |---|------------|
-| 24 | `attemptsRemaining` clarifié : compté **par équipe**, pas par utilisateur |
-| 25 | `calculatedLevel` clarifié : niveau du challenge (pas de l'équipe) |
-| 26 | `currentLevel` clarifié : niveau max atteint par l'équipe |
-| 27 | Documentation explicite du cycle de vie du token `X-CTF-Token` |
-| 28 | Stratégie de refresh token documentée (intercepteur Axios) |
-| 29 | Comportement `mustChangePassword` explicité |
-| 30 | Pagination des notifications ajoutée |
+| 21 | `attemptsRemaining` clarifié : décrémenté par équipe |
+| 22 | `calculatedLevel` clarifié : niveau du challenge |
+| 23 | `currentLevel` clarifié : niveau max atteint par l'équipe |
+| 24 | `GET /teams` expose `requiresJoinCode` et `acceptsJoinRequests` |
+| 25 | Cycle de vie du token `X-CTF-Token` documenté explicitement |
 
 ---
 
-## 2. Principes généraux & sécurité
+## 2. Principes généraux et sécurité
 
 ### 2.1 Règles fondamentales
 
 | Règle | Description | Implémentation |
 |-------|-------------|----------------|
-| **Air-gap strict** | Aucun appel externe. Toutes les ressources sont locales. | Pas de CDN, pas d'API externe, DNS local uniquement |
-| **JWT double token** | `accessToken` (15 min) + `refreshToken` (7 jours, rotatif, révocable) | JWT signé HS256, refresh stocké hashé en BDD |
-| **RBAC** | Rôles : `user`, `captain` (implicite via team), `admin` | Middleware `requireRole`, `requireTeamCaptain`, `requireAdmin` |
-| **Auth admin hybride** | JWT admin OU `X-Admin-Key` (header) | Middleware `requireAdminAccess` |
-| **Masquage conditionnel** | Contenus sensibles renvoyés uniquement si accès légitime | `context`, `instructions`, `hints`, `flagConfig` masqués si `locked` |
-| **Double confirmation** | Actions sensibles exigent `captainConfirmPassword` ou `X-Admin-Key` | Vérification bcrypt côté serveur |
-| **WebSocket sécurisé** | `wss://` obligatoire, token via `Sec-WebSocket-Protocol` | Certificat auto-signé distribué |
-| **Rate limiting** | Redis distribué, seuils documentés par endpoint | Middleware `createLimiter` |
-| **Politique mot de passe** | Min 8 caractères, majuscule, minuscule, chiffre, spécial | Validation côté serveur + frontend |
-| **Verrouillage compte** | 10 échecs login → verrouillage 15 min | Compteur Redis + flag BDD |
-| **Audit trail** | Toutes les actions admin tracées | Table `audit_logs` + middleware `auditMiddleware` |
-| **Anti-multi-comptes** | Liaison compte ↔ MAC address unique | Table `user_macs` + vérification DHCP |
-| **Protection Zip Slip** | Validation stricte des chemins dans les archives | Rejet de `..`, `/` initial, caractères nuls |
-| **CSP stricte** | Content-Security-Policy sur toutes les réponses | Helmet avec directives strictes |
-| **Domaines séparés** | Plateforme : `ctf.local`, Sites fictifs : `*.lab` | Isolation XSS |
+| Air-gap strict | Aucun appel externe | Pas de CDN, DNS local |
+| JWT double token | Access 15 min, refresh 7 jours rotatif | HS256, refresh hashé SHA256 en BDD |
+| RBAC | Rôles `user`, `captain` (via team), `admin` | Middlewares `requireRole`, `requireTeamCaptain`, `requireAdmin` |
+| Auth admin hybride | JWT admin + header `X-Admin-Key` en complément | `requireAdminAccess` exige les deux |
+| Masquage conditionnel | Contenus sensibles masqués si `locked` | `context`, `instructions`, `targetConfig`, `attachments`, `flagConfig`, texte d'indice |
+| Double confirmation | Actions sensibles exigent mot de passe ou clé | Vérification bcrypt côté serveur |
+| WebSocket sécurisé | `wss://` obligatoire, token via `Sec-WebSocket-Protocol` | Certificat auto-signé |
+| Rate limiting | Redis distribué, seuils par endpoint | `createLimiter` |
+| Politique mot de passe | Min 8 caractères, complexité | Validation serveur et frontend |
+| Verrouillage compte | 10 échecs login → 15 min | Compteur Redis |
+| Audit trail | Toutes actions admin tracées | Table `audit_logs` |
+| Protection Zip Slip | Validation stricte des chemins | Refus `..`, `/`, `\0`, caractères spéciaux |
+| CSP stricte | Content-Security-Policy sur toutes réponses | Helmet |
+| Domaines séparés | Plateforme `ctf.local`, sites `*.lab` | Isolation XSS |
 
-### 2.2 Politiques de sécurité détaillées
+### 2.2 Politique de mot de passe
 
-#### 2.2.1 Politique de mot de passe
+Définie dans `lib/constants.js` (`PASSWORD_POLICY`) :
 
-```javascript
-const PASSWORD_POLICY = {
-    minLength: 8,
-    requireUppercase: true,    // Au moins une majuscule (A-Z)
-    requireLowercase: true,    // Au moins une minuscule (a-z)
-    requireDigit: true,        // Au moins un chiffre (0-9)
-    requireSpecial: true,      // Au moins un caractère spécial (!@#$%^&*(),.?":{}|<>)
-};
-```
+- Longueur minimale : 8 caractères
+- Au moins une majuscule, une minuscule, un chiffre, un caractère spécial parmi `!@#$%^&*(),.?":{}|<>`
 
-**Validation côté serveur** : `services/authService.js` → `validatePasswordStrength(password)`
+Validation serveur : `services/authService.js` → `validatePasswordStrength(password)`
+Validation frontend : schéma Yup dans chaque formulaire.
 
-**Validation côté frontend** : Schéma Yup dans chaque formulaire de création/modification de mot de passe.
+Violation retourne `AUTH_WEAK_PASSWORD` (422) avec liste des règles manquantes dans `details`.
 
-#### 2.2.2 Verrouillage de compte
+### 2.3 Verrouillage de compte
 
-| Paramètre | Valeur | Justification |
-|-----------|--------|---------------|
-| Tentatives max avant verrouillage | 10 | Équilibre sécurité/UX |
-| Durée de verrouillage | 15 minutes | Dissuade le brute force |
-| Clé Redis | `login:lock:<username>` | Par username (pas IP) |
-| TTL | 900 secondes | Auto-expiration |
-| Réinitialisation | Après login réussi | Compteur remis à zéro |
+| Paramètre | Valeur |
+|-----------|--------|
+| Tentatives max avant verrouillage | 10 |
+| Durée de verrouillage | 15 minutes |
+| Clé Redis (compteur échecs) | `login:fail:<username>` |
+| Clé Redis (statut verrou) | `login:status:locked:<username>` |
+| TTL | 900 secondes |
+| Réinitialisation | Après login réussi |
 
-#### 2.2.3 Rate limiting par endpoint
+### 2.4 Rate limiting par endpoint
 
-| Endpoint | Fenêtre | Max requêtes | Clé | Justification |
-|----------|---------|--------------|-----|---------------|
-| `POST /auth/login` | 15 min | 5 | `login:<ip>:<username>` | Anti-brute force |
-| `POST /auth/register` | 1 heure | 3 | `register:<ip>` | Anti-spam |
-| `POST /challenges/:id/submit` | 1 min | 10 | `submit:<userId>` | Anti-brute force flag |
-| `POST /teams/join` | 1 min | 3 | `join:req:<userId>` | Anti-spam demandes |
-| Global (toutes routes) | 1 min | 100 | `<ip>` | Anti-scraping |
-| `GET /scoreboard/*` | 1 min | 60 | `<ip>` | Anti-polling excessif |
+| Endpoint | Fenêtre | Max | Clé |
+|----------|---------|-----|-----|
+| `POST /auth/login` | 15 min | 5 | `login:<ip>:<username>` |
+| `POST /auth/register` | 1 heure | 3 | `register:<ip>` |
+| `POST /challenges/:id/submit` | 1 min | 10 | `submit:<userId>` |
+| `POST /teams/join` | 1 min | 3 | `join:req:<userId>` |
+| Global | 1 min | 100 | `<ip>` |
+| `GET /scoreboard/*` | 1 min | 60 | `<ip>` |
 
-**Headers de réponse** :
+Rate limiting additionnel sur les soumissions de flag : `rate_limit_seconds` (défaut 15) entre deux soumissions par équipe et par challenge, via clé `submit:rate:<teamId>:<challengeId>`.
+
+En-têtes de réponse :
+
 ```
 X-RateLimit-Limit: 100
 X-RateLimit-Remaining: 95
 X-RateLimit-Reset: 45
 ```
 
-#### 2.2.4 Rotation des refresh tokens
+### 2.5 Rotation des refresh tokens
 
-**Cycle de vie** :
-1. Login → génération d'un refresh token (7 jours)
-2. Chaque appel à `/auth/refresh` :
-   - Vérifie le token reçu
-   - Le marque comme `revoked` + `replaced_by: <newTokenId>`
-   - Génère un nouveau refresh token (7 jours)
-   - Retourne le nouveau token
-3. Si un token révoqué est réutilisé :
-   - Détection de vol potentiel
-   - Révocation de **toute la famille** de tokens
-   - Déconnexion forcée de l'utilisateur
-   - Log de sécurité `REFRESH_TOKEN_REUSE_DETECTED`
+1. Login : génération refresh token (7 jours)
+2. Chaque appel `POST /auth/refresh` :
+   - Vérifie le token
+   - Marque l'ancien `revoked: true`, `replaced_by: <newTokenId>`
+   - Génère un nouveau refresh token dans la même `family_id`
+   - Retourne le nouveau
+3. Réutilisation d'un token révoqué :
+   - Détection de vol
+   - Révocation de toute la famille
+   - Déconnexion forcée
+   - Log `REFRESH_TOKEN_REUSE_DETECTED`
 
-**Stockage** :
-- Token brut : jamais stocké
-- Hash SHA256 du token : stocké en BDD (`refresh_tokens.token_hash`)
-- Famille : `family_id` (UUID) pour grouper les tokens d'une même session
+Stockage :
+- Token brut : jamais persisté
+- Hash SHA256 : stocké dans `refresh_tokens.token_hash`
+- Famille : `refresh_tokens.family_id`
 
-#### 2.2.5 Protection CSRF
+### 2.6 Protection CSRF
 
-**Stratégie** :
-- `accessToken` stocké en **mémoire JavaScript** (variable Zustand)
-- `refreshToken` stocké en **cookie HttpOnly** + `SameSite=Strict` + `Secure`
-- Toutes les routes mutatives vérifient l'en-tête `Origin`
-- Pas de CSRF token explicite (JWT dans header suffit)
+- `accessToken` stocké en mémoire JavaScript (variable Zustand côté front)
+- `refreshToken` retourné dans le JSON de réponse (implémentation actuelle, non cookie HttpOnly)
+- Toutes les routes mutatives vérifient l'origine via CORS
+- Pas de CSRF token explicite, JWT dans header suffit
 
-**Implémentation frontend** :
-```javascript
-// Intercepteur Axios
-axios.interceptors.response.use(
-    response => response,
-    async error => {
-        if (error.response?.status === 401) {
-            // Tentative de refresh
-            const refreshed = await authService.refreshToken();
-            if (refreshed) {
-                // Retry la requête initiale
-                return axios(error.config);
-            } else {
-                // Déconnexion
-                authService.logout();
-                window.location.href = '/login';
-            }
-        }
-        return Promise.reject(error);
-    }
-);
-```
+Recommandation frontend : stocker le refresh token en cookie HttpOnly SameSite=Strict Secure côté client pour renforcer.
 
-#### 2.2.6 Protection Zip Slip
+### 2.7 Protection Zip Slip
 
-**Validation avant décompression** :
+Validation avant décompression :
+
 ```javascript
 function validateZipEntry(entryPath) {
-    // Rejeter les chemins absolus
     if (entryPath.startsWith('/')) return false;
-    
-    // Rejeter les path traversal
     if (entryPath.includes('..')) return false;
-    
-    // Rejeter les caractères nuls
     if (entryPath.includes('\0')) return false;
-    
-    // Rejeter les caractères interdits (Windows)
     if (/[<>:"|?*]/.test(entryPath)) return false;
-    
-    // Normaliser et vérifier la longueur
     const normalized = path.normalize(entryPath);
     if (normalized.length > 255) return false;
-    
     return true;
 }
 ```
 
-**Application** :
-- `POST /admin/challenges` (webArchive)
-- `POST /admin/sites/:siteId/upload`
-- Tous les endpoints acceptant des ZIP
+Application : `POST /admin/challenges` (webArchive), `POST /admin/sites/:siteId/upload`.
 
-#### 2.2.7 Content Security Policy
+Erreur : `ZIP_SLIP_DETECTED` (400).
 
-**En-têtes Helmet** :
+### 2.8 Content Security Policy
+
+En-têtes Helmet appliqués :
+
 ```javascript
-app.use(helmet({
-    contentSecurityPolicy: {
-        directives: {
-            defaultSrc: ["'self'"],
-            scriptSrc: ["'self'", "'unsafe-inline'"], // Nécessaire pour React
-            styleSrc: ["'self'", "'unsafe-inline'"],
-            imgSrc: ["'self'", 'data:', 'blob:'],
-            connectSrc: ["'self'", 'wss:', 'https:'],
-            fontSrc: ["'self'"],
-            objectSrc: ["'none'"],
-            mediaSrc: ["'self'"],
-            frameSrc: ["'self'"],
-            frameAncestors: ["'none'"], // Anti-clickjacking
-        },
+contentSecurityPolicy: {
+    directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'", "'unsafe-inline'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", 'data:', 'blob:'],
+        connectSrc: ["'self'", 'ws:', 'wss:'],
+        fontSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        mediaSrc: ["'self'"],
+        frameSrc: ["'self'"],
+        frameAncestors: ["'none'"],
     },
-    crossOriginEmbedderPolicy: false, // Nécessaire pour iframes ttyd
-    crossOriginOpenerPolicy: { policy: 'same-origin' },
-    crossOriginResourcePolicy: { policy: 'same-origin' },
-}));
-```
-
-**Autres en-têtes de sécurité** :
-```
-X-Frame-Options: DENY
-X-Content-Type-Options: nosniff
-Referrer-Policy: strict-origin-when-cross-origin
-Permissions-Policy: camera=(), microphone=(), geolocation=()
-```
-
-#### 2.2.8 Anti-multi-comptes
-
-**Stratégie** :
-1. Chaque compte utilisateur est lié à une **adresse MAC unique**
-2. La MAC est récupérée via le bail DHCP (`dnsmasq.leases`)
-3. Vérification à l'inscription : une MAC ne peut être associée qu'à un seul compte
-4. Vérification à la connexion : si la MAC change, déconnexion forcée
-
-**Implémentation** :
-```javascript
-// Table user_macs
-CREATE TABLE user_macs (
-    user_id TEXT PRIMARY KEY,
-    mac_address TEXT NOT NULL UNIQUE,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY(user_id) REFERENCES users(id)
-);
-
-// Vérification à l'inscription
-async function register(username, password, macAddress) {
-    const existingMac = await UserMac.findOne({ where: { mac_address: macAddress } });
-    if (existingMac) {
-        throw new AppError('MULTI_ACCOUNT_DETECTED', 409);
-    }
-    // ... création utilisateur
-    await UserMac.create({ user_id: newUser.id, mac_address: macAddress });
 }
 ```
+
+En-têtes additionnels : `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`.
+
+### 2.9 Anti-multi-comptes
+
+Prévu mais non implémenté en v3.2. Table `user_macs` réservée, non utilisée par le flow auth actuel.
 
 ---
 
 ## 3. Modèle de menace CTF
 
-### 3.1 Contexte spécifique
+### 3.1 Contexte
 
-Un CTF air-gapped n'est **pas** une application web classique. Les utilisateurs sont des **attaquants compétents** avec un **accès réseau direct** à la plateforme.
+Un CTF air-gapped n'est pas une application web classique. Les utilisateurs sont des attaquants compétents avec accès réseau direct.
 
 | Contrainte | Application classique | CTF air-gapped |
 |-----------|----------------------|----------------|
-| Utilisateurs | Clients de confiance | **Attaquants compétents** |
-| Réseau | Internet filtré | **LAN partagé, accès direct aux services** |
-| Objectif | Fournir un service | **Être attaqué, mais rester équitable** |
-| Tolérance aux abus | Moyenne | **Zéro** (triche = invalidation) |
-| Surface d'attaque | Frontend + API | **Frontend + API + conteneurs + sites fictifs + réseau** |
-| Compromission | Perte de données | **Manipulation du scoreboard, vol de flags** |
+| Utilisateurs | Clients de confiance | Attaquants compétents |
+| Réseau | Internet filtré | LAN partagé, accès direct |
+| Objectif | Fournir un service | Être attaqué, rester équitable |
+| Tolérance abus | Moyenne | Zéro |
+| Surface | Frontend + API | Frontend + API + conteneurs + sites + réseau |
 
-### 3.2 Acteurs et capacités
-
-| Acteur | Capacités | Objectifs |
-|--------|-----------|-----------|
-| **Candidat** | Accès réseau LAN, navigateur web, terminal dans conteneur Docker | Résoudre les challenges, gagner des points |
-| **Candidat malveillant** | Idem + compétences en exploitation web, réseau, reverse | Tricher, voler des flags, manipuler le scoreboard |
-| **Administrateur** | Accès complet à la plateforme, Docker, réseau | Gérer le CTF, détecter les triches, maintenir l'équité |
-
-### 3.3 Vecteurs d'attaque mitigés
+### 3.2 Vecteurs mitigés
 
 | Vecteur | Risque | Mitigation |
 |---------|--------|------------|
-| **Sniffing WebSocket** | Élevé | `wss://` obligatoire, certificat auto-signé |
-| **Vol de flag via XSS** | Élevé | Token `X-CTF-Token` à usage unique, lié à IP/MAC |
-| **Brute force flags** | Moyen | Rate limiting par équipe, `attemptsAllowed` limité |
-| **Multi-comptes** | Élevé | Liaison MAC unique |
-| **Manipulation scoreboard** | Critique | Freeze côté backend, audit trail |
-| **Fuite adminKey** | Critique | Header `X-Admin-Key`, jamais dans payload |
-| **XSS via site fictif** | Élevé | Domaine séparé `*.lab`, CSP stricte |
-| **Zip Slip** | Moyen | Validation stricte des chemins |
-| **Timing attack login** | Faible | Comparaison à temps constant |
-| **CSRF** | Moyen | JWT dans header, SameSite=Strict |
+| Sniffing WebSocket | Élevé | `wss://` obligatoire |
+| Vol de flag via XSS | Élevé | Token usage unique, lié IP/MAC |
+| Brute force flags | Moyen | Rate limiting, `attemptsAllowed` |
+| Manipulation scoreboard | Critique | Freeze, audit trail |
+| Fuite adminKey | Critique | Header, jamais payload |
+| XSS via site fictif | Élevé | Domaine séparé `*.lab`, CSP |
+| Zip Slip | Moyen | Validation chemins |
+| Timing attack login | Faible | Comparaison temps constant |
+| CSRF | Moyen | JWT header, SameSite |
 
-### 3.4 Modèle de menace des sites fictifs
+### 3.3 Modèle de menace des sites fictifs
 
-**Contradiction fondamentale** : Les sites fictifs sont **volontairement vulnérables** (XSS, SQLi, etc.) pour servir de challenges, mais le token d'accès au flag (`X-CTF-Token`) ne doit **pas** être exploitable par une autre équipe.
+Les sites fictifs sont volontairement vulnérables, mais le token d'accès au flag ne doit pas être exploitable par une autre équipe.
 
-**Solution** :
-1. Le token est **à usage unique** (TTL 30 secondes)
-2. Le token est **lié à l'IP/MAC** de l'équipe
-3. Le token n'est **jamais dans le DOM** : il est obtenu via un endpoint `/api/v1/challenges/:id/flag/token` qui vérifie l'IP source
-4. Le site fictif est servi sur un **domaine séparé** (`*.lab`) pour isoler les cookies
+Solution :
+1. Token à usage unique (TTL 30 secondes)
+2. Token lié IP/MAC
+3. Token obtenu via `/api/v1/challenges/:id/flag/token`
+4. Site fictif servi sur domaine séparé `*.lab` (isolation cookies)
 
-**Flux sécurisé** :
+Flux :
+
 ```
 1. Candidat accède à http://challenge1.lab
-2. Le site fictif appelle GET /api/v1/challenges/:id/flag/token
-3. Le backend vérifie l'IP source → identifie l'équipe
-4. Le backend génère un token à usage unique (TTL 30s)
-5. Le site fictif appelle GET /api/v1/challenges/:id/flag avec le token
-6. Le backend valide le token → retourne le flag
-7. Le candidat inspecte le réseau (DevTools) → voit le flag
+2. Le site appelle GET /api/v1/challenges/:id/flag/token
+3. Backend identifie l'équipe via IP source
+4. Backend génère token usage unique (TTL 30s)
+5. Site appelle GET /api/v1/challenges/:id/flag avec le token
+6. Backend valide et retourne le flag
+7. Token marqué used = true
 ```
-
-**Alternative** : Si l'IP n'est pas fiable (NAT, proxy), le backend peut utiliser un cookie `HttpOnly` spécifique au domaine `*.lab` contenant le token.
 
 ---
 
-## 4. Conventions & codes HTTP
+## 4. Conventions et codes HTTP
 
-### 4.1 Conventions générales
+### 4.1 Conventions
 
-| Convention | Description | Exemple |
-|------------|-------------|---------|
-| **Timestamps** | ISO 8601 UTC | `2026-10-16T18:00:00.000Z` |
-| **IDs** | Strings opaques avec préfixe | `u-101`, `team-01`, `chal-abc123` |
-| **Uploads** | `multipart/form-data` | Avatars, logos, archives ZIP |
-| **Autres routes** | `application/json` | Tous les autres payloads |
-| **Pagination** | Query params `?page=1&limit=50` | Défaut : page 1, limit 50, max 100 |
-| **Tri** | Query param `?sort=created_at&order=desc` | Défaut : created_at DESC |
-| **Filtres** | Query params | `?status=published&category=web` |
+| Convention | Description |
+|------------|-------------|
+| Timestamps | ISO 8601 UTC |
+| IDs | Chaînes opaques préfixées |
+| Uploads | `multipart/form-data` |
+| Autres | `application/json` |
+| Pagination | `?page=1&limit=50` (défaut page 1, limit 50, max 100) |
+| Tri | Query params selon endpoint |
 
 ### 4.2 Préfixes d'IDs
 
@@ -413,44 +330,47 @@ Un CTF air-gapped n'est **pas** une application web classique. Les utilisateurs 
 | `site-` | Site | `site-01` |
 | `deploy-` | SiteDeployment | `deploy-001` |
 | `file-` | SiteFile | `file-01` |
-| `tpl-` | SiteTemplate | `tpl-login` |
+| `tpl-` | SiteTemplate DB | `tpl-2AxHa3SM` |
 | `ftok-` | FlagAccessToken | `ftok-abc123` |
 | `dflag-` | DynamicFlag | `dflag-001` |
 | `att-` | ChallengeAttachment | `att-001` |
 | `cstart-` | ChallengeStart | `cstart-001` |
+| `csub-` | ChallengeSubmission | `csub-001` |
+| `tm-` | TeamMember | `tm-001` |
+| `fam-` | Famille refresh token | `fam-001` |
+| `tok-` | JWT jti | `tok-001` |
+| `set-` | Setting | `set-001` |
 
-### 4.3 Codes HTTP utilisés
+### 4.3 Codes HTTP
 
-| Code | Signification | Usage |
-|------|---------------|-------|
-| **200** | Succès | GET, PUT, DELETE réussis |
-| **201** | Ressource créée | POST créant une ressource |
-| **202** | Accepté (workflow asynchrone) | POST créant une demande pending |
-| **400** | Payload invalide | Validation échouée |
-| **401** | Non authentifié | Token manquant/expiré/invalid |
-| **403** | Interdit | Rôle insuffisant, ressource verrouillée |
-| **404** | Ressource introuvable | ID inexistant |
-| **409** | Conflit logique | Doublon, état incompatible |
-| **410** | Ressource expirée | Demande/invitation expirée |
-| **413** | Fichier trop volumineux | Upload dépassant la limite |
-| **422** | Validation sémantique échouée | Données invalides (ex: mot de passe faible) |
-| **429** | Rate-limit atteint | Trop de requêtes |
-| **500** | Erreur interne | Bug serveur, BDD indisponible |
-| **503** | Service indisponible | CTF en pause/terminé, maintenance |
+| Code | Signification |
+|------|---------------|
+| 200 | Succès |
+| 201 | Ressource créée |
+| 202 | Accepté (workflow asynchrone) |
+| 400 | Payload invalide |
+| 401 | Non authentifié |
+| 403 | Interdit |
+| 404 | Introuvable |
+| 409 | Conflit logique |
+| 410 | Ressource expirée |
+| 413 | Fichier trop volumineux |
+| 422 | Validation sémantique |
+| 429 | Rate-limit atteint |
+| 500 | Erreur interne |
+| 503 | Service indisponible (CTF, maintenance) |
 
-### 4.4 Headers standards
+### 4.4 En-têtes standards
 
-| Header | Direction | Description |
-|--------|-----------|-------------|
+| En-tête | Direction | Description |
+|---------|-----------|-------------|
 | `Authorization` | Request | `Bearer <accessToken>` |
-| `X-Admin-Key` | Request | Clé admin (alternative au JWT) |
-| `X-CTF-Token` | Request | Token d'accès au flag dynamique |
-| `X-Team-ID` | Request | ID de l'équipe (optionnel) |
-| `X-RateLimit-Limit` | Response | Limite de requêtes |
-| `X-RateLimit-Remaining` | Response | Requêtes restantes |
-| `X-RateLimit-Reset` | Response | Secondes avant reset |
-| `Content-Type` | Request/Response | `application/json` ou `multipart/form-data` |
-| `Sec-WebSocket-Protocol` | WebSocket | Token WS (pas en query string) |
+| `X-Admin-Key` | Request | Clé admin (en complément du JWT) |
+| `X-CTF-Token` | Request | Token d'accès flag dynamique |
+| `X-Team-ID` | Request | Accepté par CORS, non utilisé |
+| `X-RateLimit-*` | Response | Limites de requêtes |
+| `Content-Type` | Request/Response | JSON ou multipart |
+| `Sec-WebSocket-Protocol` | WebSocket | Token WS |
 
 ---
 
@@ -458,21 +378,17 @@ Un CTF air-gapped n'est **pas** une application web classique. Les utilisateurs 
 
 ### 5.1 Structure
 
-Toutes les erreurs retournent le format suivant :
-
 ```json
 {
     "success": false,
     "error": {
-        "code": "SYSTEM_DATABASE_ERROR",
-        "title": "Erreur Système Critique",
-        "message": "Base de données indisponible. Patientez.",
-        "severity": "critical",
-        "displayType": "modal",
-        "timestamp": "2026-10-16T19:00:00.000Z",
-        "details": {
-            "additionalInfo": "WAL journal locked."
-        }
+        "code": "AUTH_INVALID_CREDENTIALS",
+        "title": "Identifiants incorrects",
+        "message": "Identifiants incorrects.",
+        "severity": "warning",
+        "displayType": "toast",
+        "timestamp": "2026-10-28T15:00:00.000Z",
+        "details": null
     }
 }
 ```
@@ -481,31 +397,23 @@ Toutes les erreurs retournent le format suivant :
 
 | Champ | Type | Description |
 |-------|------|-------------|
-| `success` | boolean | Toujours `false` pour une erreur |
-| `error.code` | string | Code d'erreur standardisé (voir section 6) |
-| `error.title` | string | Titre court et lisible |
+| `success` | boolean | `false` |
+| `error.code` | string | Code machine stable |
+| `error.title` | string | Titre lisible |
 | `error.message` | string | Message détaillé |
-| `error.severity` | string | `info` \| `warning` \| `error` \| `critical` |
-| `error.displayType` | string | `toast` \| `modal` \| `banner` |
+| `error.severity` | string | `info`, `warning`, `error`, `critical` |
+| `error.displayType` | string | `toast`, `modal`, `banner` |
 | `error.timestamp` | string | ISO 8601 UTC |
-| `error.details` | object | Informations supplémentaires (optionnel) |
+| `error.details` | object/array | Optionnel, souvent tableau par champ |
 
-### 5.3 Sévérités
+### 5.3 Sévérités et types d'affichage
 
-| Sévérité | Signification | Affichage recommandé |
-|----------|---------------|---------------------|
+| Sévérité | Usage | Affichage recommandé |
+|----------|-------|---------------------|
 | `info` | Information neutre | Toast bleu, auto-dismiss |
 | `warning` | Avertissement | Toast orange, auto-dismiss |
-| `error` | Erreur bloquante | Modal rouge, dismissal manuel |
-| `critical` | Erreur critique | Modal rouge, dismissal manuel + log admin |
-
-### 5.4 Types d'affichage
-
-| Type | Description | Usage |
-|------|-------------|-------|
-| `toast` | Notification éphémère (3-5s) | Erreurs de validation, succès |
-| `modal` | Boîte de dialogue bloquante | Erreurs critiques, confirmations |
-| `banner` | Bannière persistente en haut de page | État CTF (pause, maintenance) |
+| `error` | Erreur bloquante | Modal rouge |
+| `critical` | Erreur critique | Modal rouge + log admin |
 
 ---
 
@@ -515,39 +423,39 @@ Toutes les erreurs retournent le format suivant :
 
 | Code | HTTP | Sévérité | Display | Signification |
 |------|------|----------|---------|---------------|
-| `AUTH_TOKEN_EXPIRED` | 401 | info | toast | Token JWT expiré |
-| `AUTH_INVALID_CREDENTIALS` | 401 | warning | toast | Identifiants incorrects |
-| `AUTH_REFRESH_INVALID` | 401 | warning | modal | Refresh token révoqué |
-| `AUTH_ACCOUNT_LOCKED` | 429 | warning | modal | Compte temporairement verrouillé |
-| `AUTH_WEAK_PASSWORD` | 422 | warning | modal | Mot de passe trop faible |
-| `MULTI_ACCOUNT_DETECTED` | 409 | error | modal | MAC déjà associée à un compte |
+| `AUTH_TOKEN_EXPIRED` | 401 | info | toast | Access token expiré |
+| `AUTH_INVALID_CREDENTIALS` | 401 | warning | toast | Identifiants ou token invalides |
+| `AUTH_REFRESH_INVALID` | 401 | warning | modal | Refresh token révoqué ou réutilisé |
+| `AUTH_ACCOUNT_LOCKED` | 429 | warning | modal | Compte verrouillé |
+| `AUTH_WEAK_PASSWORD` | 422 | warning | modal | Mot de passe hors politique |
+| `MULTI_ACCOUNT_DETECTED` | 409 | error | modal | MAC déjà associée (non implémenté v3.2) |
 
 ### 6.2 Autorisation
 
 | Code | HTTP | Sévérité | Display | Signification |
 |------|------|----------|---------|---------------|
-| `FORBIDDEN_ADMIN_ONLY` | 403 | error | modal | Route réservée admin |
-| `NOT_TEAM_CAPTAIN` | 403 | warning | modal | Action Capitaine uniquement |
-| `NOT_TEAM_MEMBER` | 403 | warning | modal | Utilisateur hors équipe |
+| `FORBIDDEN_ADMIN_ONLY` | 403 | error | modal | Route admin |
+| `NOT_TEAM_CAPTAIN` | 403 | warning | modal | Action capitaine |
+| `NOT_TEAM_MEMBER` | 403 | warning | modal | Hors équipe |
 
 ### 6.3 Conflits
 
 | Code | HTTP | Sévérité | Display | Signification |
 |------|------|----------|---------|---------------|
-| `ALREADY_IN_TEAM` | 409 | warning | modal | Déjà membre d'une équipe |
-| `CAPTAIN_CANNOT_LEAVE` | 409 | warning | modal | Transfert requis avant départ |
+| `ALREADY_IN_TEAM` | 409 | warning | modal | Déjà membre |
+| `CAPTAIN_CANNOT_LEAVE` | 409 | warning | modal | Transfert requis |
 | `TEAM_FULL` | 409 | warning | toast | Max membres atteint |
-| `TEAM_NAME_TAKEN` | 409 | warning | toast | Nom d'équipe indisponible |
+| `TEAM_NAME_TAKEN` | 409 | warning | toast | Nom indisponible |
 | `USERNAME_TAKEN` | 409 | warning | toast | Pseudo indisponible |
-| `EMAIL_TAKEN` | 409 | warning | toast | Email déjà utilisé |
+| `EMAIL_TAKEN` | 409 | warning | toast | Email utilisé |
 
-### 6.4 Demandes d'adhésion & invitations
+### 6.4 Adhésions et invitations
 
 | Code | HTTP | Sévérité | Display | Signification |
 |------|------|----------|---------|---------------|
 | `JOIN_REQUEST_RATE_LIMITED` | 429 | warning | toast | Trop de demandes |
 | `JOIN_REQUEST_EXPIRED` | 410 | info | toast | Demande expirée |
-| `JOIN_REQUEST_ALREADY_DECIDED` | 409 | warning | toast | Demande déjà traitée |
+| `JOIN_REQUEST_ALREADY_DECIDED` | 409 | warning | toast | Demande traitée |
 | `INVITATION_EXPIRED` | 410 | info | toast | Invitation expirée |
 
 ### 6.5 Challenges
@@ -556,106 +464,47 @@ Toutes les erreurs retournent le format suivant :
 |------|------|----------|---------|---------------|
 | `CHALLENGE_LOCKED` | 403 | info | toast | Challenge verrouillé |
 | `CHALLENGE_COMPOSITION_LOCKED` | 409 | warning | modal | Composition figée |
-| `CHALLENGE_NOT_STARTED` | 400 | info | toast | Challenge pas encore lancé |
+| `CHALLENGE_NOT_STARTED` | 400 | info | toast | Challenge non démarré |
 | `HINT_LOCKED` | 403 | info | toast | Indice verrouillé |
-| `HINT_ALREADY_UNLOCKED` | 409 | info | toast | Indice déjà déverrouillé |
+| `HINT_ALREADY_UNLOCKED` | 409 | info | toast | Indice débloqué |
 | `FLAG_INCORRECT` | 400 | info | toast | Flag erroné |
-| `FLAG_TOKEN_MISSING` | 401 | warning | toast | Token d'accès flag manquant |
-| `FLAG_TOKEN_INVALID` | 401 | warning | toast | Token d'accès flag invalide |
+| `FLAG_TOKEN_MISSING` | 401 | warning | toast | X-CTF-Token absent |
+| `FLAG_TOKEN_INVALID` | 401 | warning | toast | Token invalide ou consommé |
 | `ATTEMPTS_EXHAUSTED` | 429 | error | modal | Plus de tentatives |
 
-### 6.6 Rate limiting
+### 6.6 État CTF
 
 | Code | HTTP | Sévérité | Display | Signification |
 |------|------|----------|---------|---------------|
 | `RATE_LIMITED` | 429 | warning | toast | Rate-limit global |
-
-### 6.7 État CTF
-
-| Code | HTTP | Sévérité | Display | Signification |
-|------|------|----------|---------|---------------|
 | `CTF_PAUSED` | 503 | warning | banner | CTF en pause |
 | `CTF_FINISHED` | 503 | info | banner | CTF terminé |
-| `MAINTENANCE_MODE` | 503 | warning | banner | Mode maintenance |
+| `MAINTENANCE_MODE` | 503 | warning | banner | Maintenance |
 | `REGISTRATION_CLOSED` | 403 | warning | modal | Inscriptions fermées |
 
-### 6.8 Système
+### 6.7 Système
 
 | Code | HTTP | Sévérité | Display | Signification |
 |------|------|----------|---------|---------------|
 | `SYSTEM_DATABASE_ERROR` | 500 | critical | modal | Erreur BDD |
 | `DOCKER_CONTAINER_FAILURE` | 500 | error | modal | Erreur Docker |
-| `FILE_TOO_LARGE` | 413 | warning | toast | Fichier trop volumineux |
+| `FILE_TOO_LARGE` | 413 | warning | toast | Fichier trop gros |
 | `INVALID_JSON` | 400 | warning | toast | JSON malformé |
 | `ROUTE_NOT_FOUND` | 404 | info | toast | Route inexistante |
 | `VALIDATION_ERROR` | 400 | warning | toast | Données invalides |
-| `INTERNAL_ERROR` | 500 | critical | modal | Erreur interne générique |
-| `ZIP_SLIP_DETECTED` | 400 | error | modal | Path traversal dans archive |
+| `INTERNAL_ERROR` | 500 | critical | modal | Erreur générique |
+| `ZIP_SLIP_DETECTED` | 400 | error | modal | Archive dangereuse |
 
 ---
 
-## 7. Authentification & profils
+## 7. Authentification et profils
 
-### 7.1 `POST /auth/register`
+### 7.1 POST /auth/register
 
-**Description** : Crée un nouveau compte utilisateur.
+Crée un compte. Route publique. Rate-limitée à 3 par heure par IP.
 
-**Authentification** : Aucune (route publique).
+Requête :
 
-**Rate limiting** : 3 inscriptions par heure par IP.
-
-**Headers** :
-```
-Content-Type: application/json
-```
-
-**Payload** :
-```json
-{
-    "username": "elysee_jjc",
-    "fullName": "Jean Jacques Codo",
-    "email": "jjc@insti.binome.bj",
-    "password": "Password123!"
-}
-```
-
-**Validation** :
-- `username` : 3-30 caractères, alphanumérique + `._-`
-- `fullName` : 2-100 caractères
-- `email` : format email valide
-- `password` : politique de mot de passe (voir section 2.2.1)
-
-**Réponse 201** :
-```json
-{
-    "success": true,
-    "message": "Compte créé avec succès.",
-    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-    "refreshToken": "rt_9f8e7d6c5b4a...",
-    "expiresIn": 900,
-    "user": {
-        "id": "u-101",
-        "username": "elysee_jjc",
-        "fullName": "Jean Jacques Codo",
-        "email": "jjc@insti.binome.bj",
-        "avatarUrl": null,
-        "role": "user",
-        "mustChangePassword": false,
-        "team": null,
-        "createdAt": "2026-10-16T18:00:00.000Z"
-    }
-}
-```
-
-**Erreurs possibles** :
-- `400 VALIDATION_ERROR` : données invalides
-- `409 USERNAME_TAKEN` : pseudo déjà pris
-- `409 EMAIL_TAKEN` : email déjà utilisé
-- `422 AUTH_WEAK_PASSWORD` : mot de passe trop faible
-- `403 REGISTRATION_CLOSED` : inscriptions fermées
-- `409 MULTI_ACCOUNT_DETECTED` : MAC déjà associée
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/auth/register \
   -H "Content-Type: application/json" \
@@ -667,37 +516,14 @@ curl -X POST http://ctf.local/api/v1/auth/register \
   }'
 ```
 
----
+Validation : `username` 3-30 caractères `[a-zA-Z0-9_.-]`, `fullName` 2-100, `email` valide, `password` conforme.
 
-### 7.2 `POST /auth/login`
+Réponse 201 :
 
-**Description** : Authentifie un utilisateur et retourne les tokens.
-
-**Authentification** : Aucune (route publique).
-
-**Rate limiting** : 5 tentatives par 15 minutes par (IP + username).
-
-**Headers** :
-```
-Content-Type: application/json
-```
-
-**Payload** :
-```json
-{
-    "username": "elysee_jjc",
-    "password": "Password123!"
-}
-```
-
-**Validation** :
-- `username` : non vide
-- `password` : non vide
-
-**Réponse 200** :
 ```json
 {
     "success": true,
+    "message": "Compte créé avec succès.",
     "token": "eyJhbGciOi...",
     "refreshToken": "rt_9f8e7d6c5b4a...",
     "expiresIn": 900,
@@ -706,31 +532,23 @@ Content-Type: application/json
         "username": "elysee_jjc",
         "fullName": "Jean Jacques Codo",
         "email": "jjc@insti.binome.bj",
-        "avatarUrl": "/uploads/avatars/u-101.png",
+        "avatarUrl": null,
         "role": "user",
         "mustChangePassword": false,
-        "team": {
-            "id": "team-01",
-            "name": "CyberHackers",
-            "logoUrl": "/uploads/logos/team-01.png",
-            "isCaptain": true
-        },
-        "stats": {
-            "totalPoints": 350,
-            "solvedCount": 3,
-            "rank": 1
-        }
+        "team": null,
+        "createdAt": "2026-10-28T18:00:00.000Z"
     }
 }
 ```
 
-**Erreurs possibles** :
-- `400 VALIDATION_ERROR` : données invalides
-- `401 AUTH_INVALID_CREDENTIALS` : identifiants incorrects
-- `429 AUTH_ACCOUNT_LOCKED` : compte verrouillé (10 échecs)
-- `403 REGISTRATION_CLOSED` : inscriptions fermées
+Erreurs : `VALIDATION_ERROR`, `USERNAME_TAKEN`, `EMAIL_TAKEN`, `AUTH_WEAK_PASSWORD`, `REGISTRATION_CLOSED`.
 
-**Exemple curl** :
+### 7.2 POST /auth/login
+
+Authentifie un utilisateur. Route publique. Rate-limitée à 5 par 15 min par (IP + username).
+
+Requête :
+
 ```bash
 curl -X POST http://ctf.local/api/v1/auth/login \
   -H "Content-Type: application/json" \
@@ -740,30 +558,26 @@ curl -X POST http://ctf.local/api/v1/auth/login \
   }'
 ```
 
----
+Réponse 200 : structure identique à `/auth/register`.
 
-### 7.3 `POST /auth/refresh`
+Erreurs : `VALIDATION_ERROR`, `AUTH_INVALID_CREDENTIALS`, `AUTH_ACCOUNT_LOCKED`.
 
-**Description** : Rafraîchit le token d'accès en utilisant le refresh token.
+### 7.3 POST /auth/refresh
 
-**Authentification** : Aucune (le refresh token est dans le payload).
+Renouvelle l'access token.
 
-**Headers** :
-```
-Content-Type: application/json
-```
+Requête :
 
-**Payload** :
-```json
-{
+```bash
+curl -X POST http://ctf.local/api/v1/auth/refresh \
+  -H "Content-Type: application/json" \
+  -d '{
     "refreshToken": "rt_9f8e7d6c5b4a..."
-}
+  }'
 ```
 
-**Validation** :
-- `refreshToken` : non vide
+Réponse 200 :
 
-**Réponse 200** :
 ```json
 {
     "success": true,
@@ -773,51 +587,14 @@ Content-Type: application/json
 }
 ```
 
-**Erreurs possibles** :
-- `400 VALIDATION_ERROR` : données invalides
-- `401 AUTH_REFRESH_INVALID` : refresh token invalide/révoqué/expiré
+Erreurs : `VALIDATION_ERROR`, `AUTH_REFRESH_INVALID`.
 
-**Exemple curl** :
-```bash
-curl -X POST http://ctf.local/api/v1/auth/refresh \
-  -H "Content-Type: application/json" \
-  -d '{
-    "refreshToken": "rt_9f8e7d6c5b4a..."
-  }'
-```
+### 7.4 POST /auth/logout
 
----
+Révoque le refresh token.
 
-### 7.4 `POST /auth/logout`
+Requête :
 
-**Description** : Révoque le refresh token et termine la session.
-
-**Authentification** : Aucune (le refresh token est dans le payload).
-
-**Headers** :
-```
-Content-Type: application/json
-```
-
-**Payload** :
-```json
-{
-    "refreshToken": "rt_9f8e7d6c5b4a..."
-}
-```
-
-**Validation** :
-- `refreshToken` : non vide
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Session terminée."
-}
-```
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/auth/logout \
   -H "Content-Type: application/json" \
@@ -826,20 +603,21 @@ curl -X POST http://ctf.local/api/v1/auth/logout \
   }'
 ```
 
----
+Réponse 200 : `{ "success": true, "message": "Session terminée." }`.
 
-### 7.5 `GET /users/me`
+### 7.5 GET /users/me
 
-**Description** : Récupère le profil de l'utilisateur connecté.
+Profil complet.
 
-**Authentification** : Requise (JWT dans `Authorization: Bearer <token>`).
+Requête :
 
-**Headers** :
+```bash
+curl http://ctf.local/api/v1/users/me \
+  -H "Authorization: Bearer eyJhbGciOi..."
 ```
-Authorization: Bearer eyJhbGciOi...
-```
 
-**Réponse 200** :
+Réponse 200 :
+
 ```json
 {
     "id": "u-101",
@@ -863,36 +641,26 @@ Authorization: Bearer eyJhbGciOi...
 }
 ```
 
-**Erreurs possibles** :
-- `401 AUTH_TOKEN_EXPIRED` : token expiré
-- `401 AUTH_INVALID_CREDENTIALS` : token invalide
+Erreurs : `AUTH_TOKEN_EXPIRED`, `AUTH_INVALID_CREDENTIALS`.
 
-**Exemple curl** :
+### 7.6 PUT /users/me
+
+Modifie le profil. Multipart.
+
+Requête :
+
 ```bash
-curl http://ctf.local/api/v1/users/me \
-  -H "Authorization: Bearer eyJhbGciOi..."
+curl -X PUT http://ctf.local/api/v1/users/me \
+  -H "Authorization: Bearer eyJhbGciOi..." \
+  -F "fullName=Jean Jacques Codo (JJC)" \
+  -F "email=jjc.updated@insti.binome.bj" \
+  -F "avatar=@avatar.png"
 ```
 
----
+Champs : `fullName` optionnel 2-100, `email` optionnel unique, `avatar` optionnel (PNG/JPEG/WebP, max 2 MB).
 
-### 7.6 `PUT /users/me`
+Réponse 200 :
 
-**Description** : Met à jour le profil de l'utilisateur connecté.
-
-**Authentification** : Requise.
-
-**Headers** :
-```
-Content-Type: multipart/form-data
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Payload (multipart)** :
-- `fullName` (optionnel) : string, 2-100 caractères
-- `email` (optionnel) : string, format email valide
-- `avatar` (optionnel) : fichier image (PNG, JPEG, WebP), max 2 MB
-
-**Réponse 200** :
 ```json
 {
     "success": true,
@@ -906,64 +674,14 @@ Authorization: Bearer eyJhbGciOi...
 }
 ```
 
-**Erreurs possibles** :
-- `400 VALIDATION_ERROR` : données invalides
-- `409 EMAIL_TAKEN` : email déjà utilisé
-- `413 FILE_TOO_LARGE` : avatar trop volumineux
+Erreurs : `VALIDATION_ERROR`, `EMAIL_TAKEN`, `FILE_TOO_LARGE`.
 
-**Exemple curl** :
-```bash
-curl -X PUT http://ctf.local/api/v1/users/me \
-  -H "Authorization: Bearer eyJhbGciOi..." \
-  -F "fullName=Jean Jacques Codo (JJC)" \
-  -F "email=jjc.updated@insti.binome.bj" \
-  -F "avatar=@avatar.png"
-```
+### 7.7 PUT /users/me/password
 
----
+Change le mot de passe. Révoque tous les refresh tokens.
 
-### 7.7 `PUT /users/me/password`
+Requête :
 
-**Description** : Change le mot de passe de l'utilisateur connecté.
-
-**Authentification** : Requise.
-
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Payload** :
-```json
-{
-    "oldPassword": "Password123!",
-    "newPassword": "NewSecurePassword2026!"
-}
-```
-
-**Validation** :
-- `oldPassword` : non vide
-- `newPassword` : politique de mot de passe (voir section 2.2.1)
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Mot de passe modifié. Reconnectez-vous."
-}
-```
-
-**Effets de bord** :
-- Tous les refresh tokens sont révoqués
-- L'utilisateur doit se reconnecter
-
-**Erreurs possibles** :
-- `400 VALIDATION_ERROR` : données invalides
-- `401 AUTH_INVALID_CREDENTIALS` : ancien mot de passe incorrect
-- `422 AUTH_WEAK_PASSWORD` : nouveau mot de passe trop faible
-
-**Exemple curl** :
 ```bash
 curl -X PUT http://ctf.local/api/v1/users/me/password \
   -H "Authorization: Bearer eyJhbGciOi..." \
@@ -974,51 +692,16 @@ curl -X PUT http://ctf.local/api/v1/users/me/password \
   }'
 ```
 
----
+Réponse 200 : `{ "success": true, "message": "Mot de passe modifié. Reconnectez-vous." }`.
 
-### 7.8 `DELETE /users/me`
+Erreurs : `AUTH_INVALID_CREDENTIALS`, `AUTH_WEAK_PASSWORD`.
 
-**Description** : Supprime définitivement le compte de l'utilisateur connecté.
+### 7.8 DELETE /users/me
 
-**Authentification** : Requise.
+Supprime le compte. Double confirmation.
 
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-```
+Requête :
 
-**Payload** :
-```json
-{
-    "password": "NewSecurePassword2026!",
-    "confirmUsername": "elysee_jjc"
-}
-```
-
-**Validation** :
-- `password` : non vide, doit correspondre au mot de passe actuel
-- `confirmUsername` : non vide, doit correspondre au username actuel
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Compte supprimé définitivement."
-}
-```
-
-**Effets de bord** :
-- Tous les refresh tokens sont révoqués
-- L'utilisateur est retiré de son équipe (si membre)
-- Toutes les données associées sont supprimées (cascade)
-
-**Erreurs possibles** :
-- `400 VALIDATION_ERROR` : données invalides
-- `401 AUTH_INVALID_CREDENTIALS` : mot de passe ou username incorrect
-- `409 CAPTAIN_CANNOT_LEAVE` : l'utilisateur est capitaine d'une équipe
-
-**Exemple curl** :
 ```bash
 curl -X DELETE http://ctf.local/api/v1/users/me \
   -H "Authorization: Bearer eyJhbGciOi..." \
@@ -1029,70 +712,54 @@ curl -X DELETE http://ctf.local/api/v1/users/me \
   }'
 ```
 
----
+Effets : révocation refresh tokens, retrait de l'équipe, cascade DB.
 
-### 7.9 `GET /users/me/submissions`
+Erreurs : `AUTH_INVALID_CREDENTIALS`, `CAPTAIN_CANNOT_LEAVE`.
 
-**Description** : Récupère l'historique des soumissions de l'utilisateur connecté.
+### 7.9 GET /users/me/submissions
 
-**Authentification** : Requise.
+Historique des soumissions de l'utilisateur.
 
-**Headers** :
+Requête :
+
+```bash
+curl http://ctf.local/api/v1/users/me/submissions \
+  -H "Authorization: Bearer eyJhbGciOi..."
 ```
-Authorization: Bearer eyJhbGciOi...
-```
 
-**Réponse 200** :
+Réponse 200 :
+
 ```json
 [
     {
         "id": "sub-9001",
         "challengeId": "chal-01",
         "challengeTitle": "Infiltration du Portail RH",
-        "submittedAt": "2026-10-16T18:35:00.000Z",
+        "submittedAt": "2026-10-28T18:35:00.000Z",
         "isCorrect": true,
         "pointsEarned": 100,
         "isFirstBlood": true
-    },
-    {
-        "id": "sub-9002",
-        "challengeId": "chal-02",
-        "challengeTitle": "Analyse de Capture PCAP",
-        "submittedAt": "2026-10-16T18:40:00.000Z",
-        "isCorrect": false,
-        "pointsEarned": 0,
-        "isFirstBlood": false
     }
 ]
-```
-
-**Exemple curl** :
-```bash
-curl http://ctf.local/api/v1/users/me/submissions \
-  -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
 ---
 
 ## 8. Notifications personnelles
 
-### 8.1 `GET /users/me/notifications`
+### 8.1 GET /users/me/notifications
 
-**Description** : Récupère les notifications de l'utilisateur connecté.
+Requête :
 
-**Authentification** : Requise.
-
-**Query params** :
-- `page` (optionnel) : numéro de page (défaut : 1)
-- `limit` (optionnel) : nombre d'éléments par page (défaut : 50, max : 100)
-- `isRead` (optionnel) : filtre par état de lecture (`true` ou `false`)
-
-**Headers** :
-```
-Authorization: Bearer eyJhbGciOi...
+```bash
+curl "http://ctf.local/api/v1/users/me/notifications?page=1&limit=50&isRead=false" \
+  -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
-**Réponse 200** :
+Query params : `page` (défaut 1), `limit` (défaut 50, max 100), `isRead` (booléen optionnel).
+
+Réponse 200 :
+
 ```json
 {
     "total": 15,
@@ -1102,118 +769,61 @@ Authorization: Bearer eyJhbGciOi...
         {
             "id": "notif-3001",
             "type": "JOIN_REQUEST_RECEIVED",
-            "title": "Nouvelle demande d'adhésion",
+            "title": "Nouvelle demande",
             "message": "alice souhaite rejoindre CyberHackers.",
-            "payload": {
-                "requestId": "req-7001",
-                "teamId": "team-01"
-            },
+            "payload": { "requestId": "req-7001", "teamId": "team-01" },
             "severity": "info",
             "isRead": false,
-            "createdAt": "2026-10-16T18:55:00.000Z"
+            "readAt": null,
+            "createdAt": "2026-10-28T18:55:00.000Z"
         }
     ]
 }
 ```
 
-**Types de notifications** :
-- `JOIN_REQUEST_RECEIVED` : nouvelle demande d'adhésion reçue (capitaine)
-- `JOIN_REQUEST_APPROVED` : demande approuvée (demandeur)
-- `JOIN_REQUEST_REJECTED` : demande rejetée (demandeur)
-- `INVITATION_RECEIVED` : invitation reçue (cible)
-- `INVITATION_ACCEPTED` : invitation acceptée (capitaine)
-- `INVITATION_REJECTED` : invitation refusée (capitaine)
-- `CHALLENGE_UNLOCKED` : challenge débloqué (équipe)
-- `HINT_UNLOCKED` : indice débloqué (équipe)
-- `SYSTEM_MESSAGE` : message système (utilisateur)
-- `TEAM_DISSOLVED` : équipe dissoute (membres)
-- `MEMBER_KICKED` : membre exclu (exclu)
-- `CAPTAIN_TRANSFERRED` : capitaine transféré (nouveau capitaine)
-- `TEAM_JOINED_ADMIN` : ajout forcé par admin (utilisateur)
-- `CHALLENGE_RESET` : challenge réinitialisé (équipe)
+Types : `JOIN_REQUEST_RECEIVED`, `JOIN_REQUEST_APPROVED`, `JOIN_REQUEST_REJECTED`, `INVITATION_RECEIVED`, `INVITATION_ACCEPTED`, `INVITATION_REJECTED`, `CHALLENGE_UNLOCKED`, `HINT_UNLOCKED`, `SYSTEM_MESSAGE`, `TEAM_DISSOLVED`, `MEMBER_KICKED`, `CAPTAIN_TRANSFERRED`, `TEAM_JOINED_ADMIN`, `CHALLENGE_RESET`, `MEMBER_LEFT`.
 
-**Exemple curl** :
-```bash
-curl "http://ctf.local/api/v1/users/me/notifications?page=1&limit=50&isRead=false" \
-  -H "Authorization: Bearer eyJhbGciOi..."
-```
+### 8.2 POST /users/me/notifications/:id/read
 
----
+Requête :
 
-### 8.2 `POST /users/me/notifications/:id/read`
-
-**Description** : Marque une notification comme lue.
-
-**Authentification** : Requise.
-
-**Headers** :
-```
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Réponse 200** :
-```json
-{
-    "success": true
-}
-```
-
-**Erreurs possibles** :
-- `404 NOT_FOUND` : notification introuvable
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/users/me/notifications/notif-3001/read \
   -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
----
+Réponse 200 : `{ "success": true }`.
 
-### 8.3 `POST /users/me/notifications/read-all`
+Erreur : `NOT_FOUND`.
 
-**Description** : Marque toutes les notifications comme lues.
+### 8.3 POST /users/me/notifications/read-all
 
-**Authentification** : Requise.
+Requête :
 
-**Headers** :
-```
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "markedCount": 5
-}
-```
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/users/me/notifications/read-all \
   -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
+Réponse 200 : `{ "success": true, "updated": 5 }`.
+
 ---
 
-## 9. Équipes — Cycle de vie complet
+## 9. Équipes — cycle de vie complet
 
-### 9.1 `GET /teams`
+### 9.1 GET /teams
 
-**Description** : Récupère la liste de toutes les équipes actives.
+Liste des équipes actives.
 
-**Authentification** : Requise.
+Requête :
 
-**Query params** :
-- `page` (optionnel) : numéro de page (défaut : 1)
-- `limit` (optionnel) : nombre d'éléments par page (défaut : 50, max : 100)
-
-**Headers** :
-```
-Authorization: Bearer eyJhbGciOi...
+```bash
+curl "http://ctf.local/api/v1/teams?page=1&limit=50" \
+  -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
-**Réponse 200** :
+Réponse 200 :
+
 ```json
 {
     "total": 12,
@@ -1223,144 +833,79 @@ Authorization: Bearer eyJhbGciOi...
         {
             "id": "team-01",
             "name": "CyberHackers",
-            "logoUrl": "/uploads/logos/team-01.png",
+            "logoUrl": null,
             "captainName": "elysee_jjc",
             "membersCount": 2,
             "maxMembers": 4,
             "requiresJoinCode": true,
             "acceptsJoinRequests": true,
-            "createdAt": "2026-10-16T18:10:00.000Z"
+            "createdAt": "2026-10-28T18:10:00.000Z"
         }
     ]
 }
 ```
 
-**Exemple curl** :
-```bash
-curl "http://ctf.local/api/v1/teams?page=1&limit=50" \
-  -H "Authorization: Bearer eyJhbGciOi..."
-```
+### 9.2 GET /teams/search
 
----
+Requête :
 
-### 9.2 `GET /teams/search`
-
-**Description** : Recherche des équipes par nom.
-
-**Authentification** : Requise.
-
-**Query params** :
-- `q` (requis) : terme de recherche (min 2 caractères)
-- `page` (optionnel) : numéro de page (défaut : 1)
-- `limit` (optionnel) : nombre d'éléments par page (défaut : 20, max : 50)
-
-**Headers** :
-```
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Réponse 200** :
-```json
-{
-    "query": "cyber",
-    "total": 1,
-    "page": 1,
-    "limit": 20,
-    "results": [
-        {
-            "id": "team-01",
-            "name": "CyberHackers",
-            "logoUrl": "/uploads/logos/team-01.png",
-            "captainName": "elysee_jjc",
-            "membersCount": 2,
-            "maxMembers": 4,
-            "requiresJoinCode": true,
-            "acceptsJoinRequests": true
-        }
-    ]
-}
-```
-
-**Exemple curl** :
 ```bash
 curl "http://ctf.local/api/v1/teams/search?q=cyber" \
   -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
----
+Réponse 200 : structure identique, avec `query` et `results`.
 
-### 9.3 `GET /teams/:id`
+### 9.3 GET /teams/:id
 
-**Description** : Récupère les détails publics d'une équipe.
+Détail public d'une équipe. Jamais de `joinCode` ni email.
 
-**Authentification** : Requise.
+Requête :
 
-**Sécurité** : Jamais de `joinCode` ni d'`email` exposés publiquement.
-
-**Headers** :
-```
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Réponse 200** :
-```json
-{
-    "id": "team-01",
-    "name": "CyberHackers",
-    "logoUrl": "/uploads/logos/team-01.png",
-    "captainId": "u-101",
-    "captainName": "elysee_jjc",
-    "members": [
-        {
-            "id": "u-101",
-            "username": "elysee_jjc",
-            "avatarUrl": "/uploads/avatars/u-101.png",
-            "role": "captain"
-        },
-        {
-            "id": "u-102",
-            "username": "alice",
-            "avatarUrl": "/uploads/avatars/u-102.png",
-            "role": "member"
-        }
-    ],
-    "stats": {
-        "points": 350,
-        "solvedCount": 3,
-        "rank": 1
-    }
-}
-```
-
-**Erreurs possibles** :
-- `404 NOT_FOUND` : équipe introuvable ou dissoute
-
-**Exemple curl** :
 ```bash
 curl http://ctf.local/api/v1/teams/team-01 \
   -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
----
+Réponse 200 :
 
-### 9.4 `POST /teams`
-
-**Description** : Crée une nouvelle équipe. L'utilisateur devient capitaine.
-
-**Authentification** : Requise.
-
-**Headers** :
+```json
+{
+    "id": "team-01",
+    "name": "CyberHackers",
+    "logoUrl": null,
+    "captainId": "u-101",
+    "captainName": "elysee_jjc",
+    "members": [
+        { "id": "u-101", "username": "elysee_jjc", "avatarUrl": null, "role": "captain" },
+        { "id": "u-102", "username": "alice", "avatarUrl": null, "role": "member" }
+    ],
+    "stats": { "points": 350, "solvedCount": 3, "rank": null }
+}
 ```
-Content-Type: multipart/form-data
-Authorization: Bearer eyJhbGciOi...
+
+`stats.rank` non calculé dans cette route, utiliser `/scoreboard/team/:teamId`.
+
+Erreur : `NOT_FOUND`.
+
+### 9.4 POST /teams
+
+Crée une équipe. L'utilisateur devient capitaine.
+
+Requête :
+
+```bash
+curl -X POST http://ctf.local/api/v1/teams \
+  -H "Authorization: Bearer eyJhbGciOi..." \
+  -F "name=CyberHackers" \
+  -F "joinCode=SecretCode2026" \
+  -F "logo=@logo.png"
 ```
 
-**Payload (multipart)** :
-- `name` (requis) : string, 3-50 caractères
-- `joinCode` (optionnel) : string, code de ralliement
-- `logo` (optionnel) : fichier image (PNG, JPEG, WebP, SVG), max 5 MB
+Champs : `name` 3-50 (unique), `joinCode` optionnel, `logo` optionnel (PNG/JPEG/WebP/SVG, max 5 MB).
 
-**Réponse 201** :
+Réponse 201 :
+
 ```json
 {
     "success": true,
@@ -1370,135 +915,39 @@ Authorization: Bearer eyJhbGciOi...
         "name": "CyberHackers",
         "logoUrl": "/uploads/logos/team-01.png",
         "captainId": "u-101",
+        "binomeNumber": null,
         "members": [
-            {
-                "id": "u-101",
-                "username": "elysee_jjc",
-                "role": "captain"
-            }
+            { "id": "u-101", "username": "elysee_jjc", "role": "captain" }
         ]
     }
 }
 ```
 
-**Erreurs possibles** :
-- `400 VALIDATION_ERROR` : données invalides
-- `409 ALREADY_IN_TEAM` : déjà dans une équipe
-- `409 TEAM_NAME_TAKEN` : nom déjà pris
-- `413 FILE_TOO_LARGE` : logo trop volumineux
+Erreurs : `VALIDATION_ERROR`, `ALREADY_IN_TEAM`, `TEAM_NAME_TAKEN`, `FILE_TOO_LARGE`.
 
-**Exemple curl** :
-```bash
-curl -X POST http://ctf.local/api/v1/teams \
-  -H "Authorization: Bearer eyJhbGciOi..." \
-  -F "name=CyberHackers" \
-  -F "joinCode=SecretCode2026" \
-  -F "logo=@logo.png"
-```
+`binomeNumber` vaut `null` par défaut. Un admin peut l'assigner ensuite via `PUT /admin/teams/:id/binome`.
 
----
+### 9.5 GET /teams/me
 
-### 9.5 `GET /teams/me`
+Requête :
 
-**Description** : Récupère l'équipe de l'utilisateur connecté.
-
-**Authentification** : Requise.
-
-**Headers** :
-```
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Réponse 200 (Membre)** :
-```json
-{
-    "id": "team-01",
-    "name": "CyberHackers",
-    "logoUrl": "/uploads/logos/team-01.png",
-    "captainId": "u-101",
-    "maxMembers": 4,
-    "color": "#3B82F6",
-    "createdAt": "2026-10-16T18:10:00.000Z",
-    "members": [
-        {
-            "id": "u-101",
-            "username": "elysee_jjc",
-            "avatarUrl": "/uploads/avatars/u-101.png",
-            "role": "captain"
-        },
-        {
-            "id": "u-102",
-            "username": "alice",
-            "avatarUrl": "/uploads/avatars/u-102.png",
-            "role": "member"
-        }
-    ]
-}
-```
-
-**Réponse 200 (Capitaine)** — champ `joinCode` ajouté :
-```json
-{
-    "id": "team-01",
-    "name": "CyberHackers",
-    "joinCode": "SecretCode2026",
-    "logoUrl": "/uploads/logos/team-01.png",
-    "captainId": "u-101",
-    "maxMembers": 4,
-    "color": "#3B82F6",
-    "createdAt": "2026-10-16T18:10:00.000Z",
-    "members": ["..."]
-}
-```
-
-**Erreurs possibles** :
-- `404 NOT_TEAM_MEMBER` : utilisateur hors équipe
-
-**Exemple curl** :
 ```bash
 curl http://ctf.local/api/v1/teams/me \
   -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
----
+Réponse 200 (membre) : objet équipe avec `id`, `name`, `logoUrl`, `captainId`, `maxMembers`, `color`, `members`.
 
-### 9.6 `PUT /teams/me`
+Réponse 200 (capitaine) : champ `joinCode` ajouté.
 
-**Description** : Met à jour les informations de l'équipe (capitaine uniquement).
+Erreur : `NOT_TEAM_MEMBER`.
 
-**Authentification** : Requise + rôle capitaine.
+### 9.6 PUT /teams/me
 
-**Headers** :
-```
-Content-Type: multipart/form-data
-Authorization: Bearer eyJhbGciOi...
-```
+Capitaine uniquement. Multipart.
 
-**Payload (multipart)** :
-- `name` (optionnel) : string, 3-50 caractères
-- `joinCode` (optionnel) : string (vide = supprimer le code)
-- `logo` (optionnel) : fichier image (PNG, JPEG, WebP, SVG), max 5 MB
+Requête :
 
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Informations mises à jour.",
-    "team": {
-        "id": "team-01",
-        "name": "CyberHackers Elite",
-        "logoUrl": "/uploads/logos/team-01_v2.png"
-    }
-}
-```
-
-**Erreurs possibles** :
-- `400 VALIDATION_ERROR` : données invalides
-- `403 NOT_TEAM_CAPTAIN` : action réservée au capitaine
-- `409 TEAM_NAME_TAKEN` : nom déjà pris
-- `413 FILE_TOO_LARGE` : logo trop volumineux
-
-**Exemple curl** :
 ```bash
 curl -X PUT http://ctf.local/api/v1/teams/me \
   -H "Authorization: Bearer eyJhbGciOi..." \
@@ -1507,78 +956,29 @@ curl -X PUT http://ctf.local/api/v1/teams/me \
   -F "logo=@new-logo.png"
 ```
 
----
+Champs : `name` optionnel, `joinCode` optionnel (vide = suppression), `logo` optionnel.
 
-### 9.7 `POST /teams/leave`
+Réponse 200 : `{ "success": true, "team": { "id": "...", "name": "...", "logoUrl": "..." } }`.
 
-**Description** : Quitte l'équipe.
+Erreurs : `NOT_TEAM_CAPTAIN`, `TEAM_NAME_TAKEN`, `FILE_TOO_LARGE`.
 
-**Authentification** : Requise + membre d'équipe.
+### 9.7 POST /teams/leave
 
-**Headers** :
-```
-Authorization: Bearer eyJhbGciOi...
-```
+Requête :
 
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Vous avez quitté l'équipe."
-}
-```
-
-**Erreurs possibles** :
-- `403 NOT_TEAM_MEMBER` : utilisateur hors équipe
-- `409 CAPTAIN_CANNOT_LEAVE` : capitaine avec d'autres membres (doit transférer d'abord)
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/teams/leave \
   -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
----
+Réponse 200 : `{ "success": true, "message": "Vous avez quitté l'équipe." }` (ou `"...L'équipe vide a été dissoute."` si capitaine seul).
 
-### 9.8 `POST /teams/me/transfer-captain`
+Erreurs : `NOT_TEAM_MEMBER`, `CAPTAIN_CANNOT_LEAVE`.
 
-**Description** : Transfère le rôle de capitaine à un autre membre.
+### 9.8 POST /teams/me/transfer-captain
 
-**Authentification** : Requise + rôle capitaine.
+Requête :
 
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Payload** :
-```json
-{
-    "newCaptainUserId": "u-102",
-    "captainConfirmPassword": "Password123!"
-}
-```
-
-**Validation** :
-- `newCaptainUserId` : doit être un membre de l'équipe
-- `captainConfirmPassword` : doit correspondre au mot de passe du capitaine actuel
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Rôle transféré à u-102."
-}
-```
-
-**Erreurs possibles** :
-- `400 VALIDATION_ERROR` : données invalides
-- `401 AUTH_INVALID_CREDENTIALS` : mot de passe incorrect
-- `403 NOT_TEAM_CAPTAIN` : action réservée au capitaine
-- `404 NOT_FOUND` : utilisateur cible non trouvé
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/teams/me/transfer-captain \
   -H "Authorization: Bearer eyJhbGciOi..." \
@@ -1589,46 +989,14 @@ curl -X POST http://ctf.local/api/v1/teams/me/transfer-captain \
   }'
 ```
 
----
+Réponse 200 : `{ "success": true, "message": "Rôle transféré à u-102." }`.
 
-### 9.9 `DELETE /teams/me/members/:userId`
+Erreurs : `AUTH_INVALID_CREDENTIALS`, `NOT_TEAM_CAPTAIN`, `NOT_FOUND`.
 
-**Description** : Exclut un membre de l'équipe (capitaine uniquement).
+### 9.9 DELETE /teams/me/members/:userId
 
-**Authentification** : Requise + rôle capitaine.
+Requête :
 
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Payload** :
-```json
-{
-    "captainConfirmPassword": "Password123!"
-}
-```
-
-**Validation** :
-- `captainConfirmPassword` : doit correspondre au mot de passe du capitaine
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Membre exclu de l'équipe."
-}
-```
-
-**Erreurs possibles** :
-- `400 VALIDATION_ERROR` : données invalides
-- `401 AUTH_INVALID_CREDENTIALS` : mot de passe incorrect
-- `403 NOT_TEAM_CAPTAIN` : action réservée au capitaine
-- `404 NOT_FOUND` : utilisateur cible non trouvé
-- `409 CAPTAIN_CANNOT_LEAVE` : tentative d'exclure le capitaine lui-même
-
-**Exemple curl** :
 ```bash
 curl -X DELETE http://ctf.local/api/v1/teams/me/members/u-102 \
   -H "Authorization: Bearer eyJhbGciOi..." \
@@ -1638,52 +1006,16 @@ curl -X DELETE http://ctf.local/api/v1/teams/me/members/u-102 \
   }'
 ```
 
----
+Réponse 200 : `{ "success": true, "message": "Membre exclu de l'équipe." }`.
 
-### 9.10 `DELETE /teams/me`
+Erreurs : `AUTH_INVALID_CREDENTIALS`, `NOT_TEAM_CAPTAIN`, `NOT_FOUND`, `CAPTAIN_CANNOT_LEAVE` (auto-exclusion).
 
-**Description** : Dissout l'équipe (capitaine uniquement).
+### 9.10 DELETE /teams/me
 
-**Authentification** : Requise + rôle capitaine.
+Dissout l'équipe. Triple confirmation.
 
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-```
+Requête :
 
-**Payload** :
-```json
-{
-    "captainConfirmPassword": "Password123!",
-    "confirmTeamName": "CyberHackers"
-}
-```
-
-**Validation** :
-- `captainConfirmPassword` : doit correspondre au mot de passe du capitaine
-- `confirmTeamName` : doit correspondre au nom exact de l'équipe
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Équipe dissoute définitivement."
-}
-```
-
-**Effets de bord** :
-- Tous les membres sont libérés
-- Toutes les demandes d'adhésion pending → `expired`
-- Toutes les invitations pending → `expired`
-- Notifications envoyées à tous les membres
-
-**Erreurs possibles** :
-- `400 VALIDATION_ERROR` : données invalides
-- `401 AUTH_INVALID_CREDENTIALS` : mot de passe ou nom incorrect
-- `403 NOT_TEAM_CAPTAIN` : action réservée au capitaine
-
-**Exemple curl** :
 ```bash
 curl -X DELETE http://ctf.local/api/v1/teams/me \
   -H "Authorization: Bearer eyJhbGciOi..." \
@@ -1694,23 +1026,23 @@ curl -X DELETE http://ctf.local/api/v1/teams/me \
   }'
 ```
 
----
+Effets : membres libérés, demandes et invitations pending expirées, notifications envoyées.
 
-### 9.11 `GET /teams/me/activity`
+Réponse 200 : `{ "success": true, "message": "Équipe dissoute définitivement." }`.
 
-**Description** : Récupère l'historique des activités de l'équipe.
+Erreurs : `AUTH_INVALID_CREDENTIALS`, `NOT_TEAM_CAPTAIN`.
 
-**Authentification** : Requise + membre d'équipe.
+### 9.11 GET /teams/me/activity
 
-**Query params** :
-- `limit` (optionnel) : nombre d'éléments (défaut : 50, max : 100)
+Requête :
 
-**Headers** :
+```bash
+curl "http://ctf.local/api/v1/teams/me/activity?limit=50" \
+  -H "Authorization: Bearer eyJhbGciOi..."
 ```
-Authorization: Bearer eyJhbGciOi...
-```
 
-**Réponse 200** :
+Réponse 200 :
+
 ```json
 [
     {
@@ -1719,71 +1051,40 @@ Authorization: Bearer eyJhbGciOi...
         "actorUsername": "alice",
         "message": "alice a rejoint l'équipe.",
         "metadata": null,
-        "timestamp": "2026-10-16T18:57:00.000Z"
-    },
-    {
-        "id": "act-002",
-        "type": "TEAM_CREATED",
-        "actorUsername": "elysee_jjc",
-        "message": "L'équipe CyberHackers a été créée.",
-        "metadata": null,
-        "timestamp": "2026-10-16T18:10:00.000Z"
+        "timestamp": "2026-10-28T18:57:00.000Z"
     }
 ]
 ```
 
-**Types d'activité** :
-- `TEAM_CREATED` : équipe créée
-- `TEAM_UPDATED` : informations mises à jour
-- `TEAM_DISSOLVED` : équipe dissoute
-- `MEMBER_JOINED` : membre a rejoint
-- `MEMBER_LEFT` : membre a quitté
-- `MEMBER_KICKED` : membre a été exclu
-- `CAPTAIN_TRANSFERRED` : capitaine transféré
-
-**Exemple curl** :
-```bash
-curl "http://ctf.local/api/v1/teams/me/activity?limit=50" \
-  -H "Authorization: Bearer eyJhbGciOi..."
-```
+Types : `TEAM_CREATED`, `TEAM_UPDATED`, `TEAM_DISSOLVED`, `MEMBER_JOINED`, `MEMBER_LEFT`, `MEMBER_KICKED`, `CAPTAIN_TRANSFERRED`.
 
 ---
 
-## 10. Demandes d'adhésion & invitations
+## 10. Demandes d'adhésion et invitations
 
-### 10.1 Règle fondamentale
+### 10.1 Principe
 
-🎯 **Le code de ralliement valide ne fait que créer une demande `pending`. Le Capitaine doit explicitement approuver avant rattachement.** Inversement, le Capitaine peut inviter un utilisateur qui doit explicitement accepter.
+Le code de ralliement valide crée une demande `pending`. Le capitaine doit approuver explicitement. Inversement, le capitaine peut inviter un utilisateur qui doit accepter.
 
-### 10.2 `POST /teams/join`
+### 10.2 POST /teams/join
 
-**Description** : Crée une demande d'adhésion à une équipe (ne rejoint pas directement).
+Crée une demande. Réponse 202 Accepted.
 
-**Authentification** : Requise.
+Requête :
 
-**Rate limiting** : 3 demandes par minute par utilisateur.
-
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Payload** :
-```json
-{
+```bash
+curl -X POST http://ctf.local/api/v1/teams/join \
+  -H "Authorization: Bearer eyJhbGciOi..." \
+  -H "Content-Type: application/json" \
+  -d '{
     "teamId": "team-01",
     "joinCode": "SecretCode2026",
-    "message": "Salut, je suis dispo pour la partie!"
-}
+    "message": "Salut, je suis dispo!"
+  }'
 ```
 
-**Validation** :
-- `teamId` : non vide
-- `joinCode` : requis si l'équipe a un code de ralliement
-- `message` : optionnel, max 500 caractères
+Réponse 202 :
 
-**Réponse 202 Accepted** :
 ```json
 {
     "success": true,
@@ -1792,133 +1093,71 @@ Authorization: Bearer eyJhbGciOi...
         "id": "req-7001",
         "teamId": "team-01",
         "teamName": "CyberHackers",
-        "requesterId": "u-102",
         "requesterUsername": "alice",
         "status": "pending",
-        "message": "Salut, je suis dispo!",
-        "createdAt": "2026-10-16T18:55:00.000Z",
-        "expiresAt": "2026-10-16T19:25:00.000Z"
+        "createdAt": "2026-10-28T18:55:00.000Z",
+        "expiresAt": "2026-10-28T19:25:00.000Z"
     },
     "checks": {
         "globalMaxMembersReached": false,
-        "activeChallengeConstraints": [
-            {
-                "challengeId": "chal-01",
-                "allowLateJoin": false,
-                "compositionLocked": true
-            }
-        ]
+        "activeChallengeConstraints": []
     },
-    "warnings": [
-        "Le challenge 'Infiltration du Portail RH' a une composition figée."
-    ]
+    "warnings": []
 }
 ```
 
-**Erreurs possibles** :
-- `400 VALIDATION_ERROR` : données invalides
-- `401 AUTH_INVALID_CREDENTIALS` : code de ralliement incorrect
-- `404 NOT_FOUND` : équipe introuvable
-- `409 ALREADY_IN_TEAM` : déjà dans une équipe
-- `409 TEAM_FULL` : équipe complète
-- `409 JOIN_REQUEST_ALREADY_DECIDED` : demande pending existante
-- `429 JOIN_REQUEST_RATE_LIMITED` : trop de demandes
+Erreurs : `VALIDATION_ERROR`, `AUTH_INVALID_CREDENTIALS` (code incorrect), `NOT_FOUND`, `ALREADY_IN_TEAM`, `TEAM_FULL`, `JOIN_REQUEST_ALREADY_DECIDED`, `JOIN_REQUEST_RATE_LIMITED`.
 
-**Exemple curl** :
+### 10.3 GET /users/me/join-requests
+
+Requête :
+
 ```bash
-curl -X POST http://ctf.local/api/v1/teams/join \
-  -H "Authorization: Bearer eyJhbGciOi..." \
-  -H "Content-Type: application/json" \
-  -d '{
-    "teamId": "team-01",
-    "joinCode": "SecretCode2026",
-    "message": "Salut, je suis dispo pour la partie!"
-  }'
+curl http://ctf.local/api/v1/users/me/join-requests \
+  -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
----
+Réponse 200 :
 
-### 10.3 `GET /users/me/join-requests`
-
-**Description** : Récupère les demandes d'adhésion de l'utilisateur connecté.
-
-**Authentification** : Requise.
-
-**Headers** :
-```
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Réponse 200** :
 ```json
 [
     {
         "id": "req-7001",
         "teamId": "team-01",
         "teamName": "CyberHackers",
-        "teamLogoUrl": "/uploads/logos/team-01.png",
         "status": "pending",
-        "createdAt": "2026-10-16T18:55:00.000Z",
-        "expiresAt": "2026-10-16T19:25:00.000Z"
+        "createdAt": "2026-10-28T18:55:00.000Z",
+        "expiresAt": "2026-10-28T19:25:00.000Z"
     }
 ]
 ```
 
-**Exemple curl** :
-```bash
-curl http://ctf.local/api/v1/users/me/join-requests \
-  -H "Authorization: Bearer eyJhbGciOi..."
-```
+### 10.4 DELETE /users/me/join-requests/:requestId
 
----
+Requête :
 
-### 10.4 `DELETE /users/me/join-requests/:requestId`
-
-**Description** : Annule une demande d'adhésion.
-
-**Authentification** : Requise.
-
-**Headers** :
-```
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Demande annulée.",
-    "joinRequest": {
-        "id": "req-7001",
-        "status": "cancelled"
-    }
-}
-```
-
-**Erreurs possibles** :
-- `404 NOT_FOUND` : demande introuvable
-- `409 JOIN_REQUEST_ALREADY_DECIDED` : demande déjà traitée
-
-**Exemple curl** :
 ```bash
 curl -X DELETE http://ctf.local/api/v1/users/me/join-requests/req-7001 \
   -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
----
+Réponse 200 : `{ "success": true, "message": "Demande annulée." }`.
 
-### 10.5 `GET /teams/me/join-requests`
+Erreurs : `NOT_FOUND`, `JOIN_REQUEST_ALREADY_DECIDED`.
 
-**Description** : Récupère les demandes d'adhésion reçues par l'équipe (capitaine uniquement).
+### 10.5 GET /teams/me/join-requests
 
-**Authentification** : Requise + rôle capitaine.
+Capitaine uniquement.
 
-**Headers** :
+Requête :
+
+```bash
+curl http://ctf.local/api/v1/teams/me/join-requests \
+  -H "Authorization: Bearer eyJhbGciOi..."
 ```
-Authorization: Bearer eyJhbGciOi...
-```
 
-**Réponse 200** :
+Réponse 200 :
+
 ```json
 {
     "teamId": "team-01",
@@ -1930,85 +1169,22 @@ Authorization: Bearer eyJhbGciOi...
                 "id": "u-102",
                 "username": "alice",
                 "fullName": "Alice Dupont",
-                "avatarUrl": "/uploads/avatars/u-102.png",
-                "totalPoints": 0,
-                "solvedCount": 0
+                "avatarUrl": null
             },
-            "message": "Salut, je suis dispo!",
+            "message": "Salut",
             "status": "pending",
-            "createdAt": "2026-10-16T18:55:00.000Z"
+            "createdAt": "2026-10-28T18:55:00.000Z"
         }
     ]
 }
 ```
 
-**Erreurs possibles** :
-- `403 NOT_TEAM_CAPTAIN` : action réservée au capitaine
+Erreur : `NOT_TEAM_CAPTAIN`.
 
-**Exemple curl** :
-```bash
-curl http://ctf.local/api/v1/teams/me/join-requests \
-  -H "Authorization: Bearer eyJhbGciOi..."
-```
+### 10.6 POST /teams/me/join-requests/:requestId/approve
 
----
+Requête :
 
-### 10.6 `POST /teams/me/join-requests/:requestId/approve`
-
-**Description** : Approuve une demande d'adhésion (capitaine uniquement).
-
-**Authentification** : Requise + rôle capitaine.
-
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Payload** :
-```json
-{
-    "captainConfirmPassword": "Password123!"
-}
-```
-
-**Validation** :
-- `captainConfirmPassword` : doit correspondre au mot de passe du capitaine
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "alice a rejoint l'équipe CyberHackers.",
-    "joinRequest": {
-        "id": "req-7001",
-        "status": "approved",
-        "decidedAt": "2026-10-16T18:57:00.000Z"
-    },
-    "team": {
-        "id": "team-01",
-        "membersCount": 3,
-        "maxMembers": 4
-    }
-}
-```
-
-**Effets de bord** :
-- Le demandeur est ajouté à l'équipe
-- Toutes les autres demandes pending du demandeur → `cancelled`
-- Toutes les invitations reçues par le demandeur → `cancelled`
-- Notification envoyée au demandeur
-
-**Erreurs possibles** :
-- `400 VALIDATION_ERROR` : données invalides
-- `401 AUTH_INVALID_CREDENTIALS` : mot de passe incorrect
-- `403 NOT_TEAM_CAPTAIN` : action réservée au capitaine
-- `404 NOT_FOUND` : demande introuvable
-- `409 JOIN_REQUEST_ALREADY_DECIDED` : demande déjà traitée
-- `409 TEAM_FULL` : équipe complète
-- `410 JOIN_REQUEST_EXPIRED` : demande expirée
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/teams/me/join-requests/req-7001/approve \
   -H "Authorization: Bearer eyJhbGciOi..." \
@@ -2018,50 +1194,30 @@ curl -X POST http://ctf.local/api/v1/teams/me/join-requests/req-7001/approve \
   }'
 ```
 
----
+Réponse 200 :
 
-### 10.7 `POST /teams/me/join-requests/:requestId/reject`
-
-**Description** : Rejette une demande d'adhésion (capitaine uniquement).
-
-**Authentification** : Requise + rôle capitaine.
-
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Payload** :
 ```json
 {
-    "captainConfirmPassword": "Password123!",
-    "reason": "Équipe complète"
+    "success": true,
+    "message": "alice a rejoint l'équipe.",
+    "joinRequest": {
+        "id": "req-7001",
+        "status": "approved",
+        "requesterUsername": "alice",
+        "decidedAt": "2026-10-28T18:57:00.000Z"
+    },
+    "team": { "id": "team-01" }
 }
 ```
 
-**Validation** :
-- `captainConfirmPassword` : doit correspondre au mot de passe du capitaine
-- `reason` : optionnel, max 500 caractères
+Effets : demandeur ajouté, autres demandes pending annulées, invitations pending annulées, notification envoyée.
 
-**Réponse 200** :
-```json
-{
-    "success": true
-}
-```
+Erreurs : `AUTH_INVALID_CREDENTIALS`, `NOT_TEAM_CAPTAIN`, `NOT_FOUND`, `JOIN_REQUEST_ALREADY_DECIDED`, `TEAM_FULL`, `JOIN_REQUEST_EXPIRED`.
 
-**Effets de bord** :
-- Notification envoyée au demandeur avec la raison
+### 10.7 POST /teams/me/join-requests/:requestId/reject
 
-**Erreurs possibles** :
-- `400 VALIDATION_ERROR` : données invalides
-- `401 AUTH_INVALID_CREDENTIALS` : mot de passe incorrect
-- `403 NOT_TEAM_CAPTAIN` : action réservée au capitaine
-- `404 NOT_FOUND` : demande introuvable
-- `409 JOIN_REQUEST_ALREADY_DECIDED` : demande déjà traitée
+Requête :
 
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/teams/me/join-requests/req-7001/reject \
   -H "Authorization: Bearer eyJhbGciOi..." \
@@ -2072,52 +1228,12 @@ curl -X POST http://ctf.local/api/v1/teams/me/join-requests/req-7001/reject \
   }'
 ```
 
----
+Réponse 200 : `{ "success": true }`. Notification envoyée au demandeur.
 
-### 10.8 `POST /teams/me/join-requests/bulk-approve`
+### 10.8 POST /teams/me/join-requests/bulk-approve
 
-**Description** : Approuve plusieurs demandes d'adhésion en une seule opération (capitaine uniquement).
+Requête :
 
-**Authentification** : Requise + rôle capitaine.
-
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Payload** :
-```json
-{
-    "requestIds": ["req-7001", "req-7003"],
-    "captainConfirmPassword": "Password123!"
-}
-```
-
-**Validation** :
-- `requestIds` : tableau non vide
-- `captainConfirmPassword` : doit correspondre au mot de passe du capitaine
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "approved": ["req-7001"],
-    "failed": [
-        {
-            "requestId": "req-7003",
-            "reason": "TEAM_FULL"
-        }
-    ]
-}
-```
-
-**Erreurs possibles** :
-- `400 VALIDATION_ERROR` : données invalides
-- `401 AUTH_INVALID_CREDENTIALS` : mot de passe incorrect
-- `403 NOT_TEAM_CAPTAIN` : action réservée au capitaine
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/teams/me/join-requests/bulk-approve \
   -H "Authorization: Bearer eyJhbGciOi..." \
@@ -2128,35 +1244,22 @@ curl -X POST http://ctf.local/api/v1/teams/me/join-requests/bulk-approve \
   }'
 ```
 
----
+Réponse 200 :
 
-### 10.9 `POST /teams/me/join-requests/:id/expire-now`
-
-**Description** : Expire manuellement une demande d'adhésion (capitaine uniquement).
-
-**Authentification** : Requise + rôle capitaine.
-
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Payload** :
 ```json
 {
-    "captainConfirmPassword": "Password123!"
+    "success": true,
+    "approved": ["req-7001"],
+    "failed": [
+        { "requestId": "req-7003", "reason": "TEAM_FULL" }
+    ]
 }
 ```
 
-**Réponse 200** :
-```json
-{
-    "success": true
-}
-```
+### 10.9 POST /teams/me/join-requests/:id/expire-now
 
-**Exemple curl** :
+Requête :
+
 ```bash
 curl -X POST http://ctf.local/api/v1/teams/me/join-requests/req-7001/expire-now \
   -H "Authorization: Bearer eyJhbGciOi..." \
@@ -2166,58 +1269,12 @@ curl -X POST http://ctf.local/api/v1/teams/me/join-requests/req-7001/expire-now 
   }'
 ```
 
----
+Réponse 200 : `{ "success": true }`.
 
-### 10.10 `POST /teams/me/invitations`
+### 10.10 POST /teams/me/invitations
 
-**Description** : Envoie une invitation à un utilisateur (capitaine uniquement).
+Requête :
 
-**Authentification** : Requise + rôle capitaine.
-
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Payload** :
-```json
-{
-    "targetUserId": "u-105",
-    "message": "On te veut dans l'équipe!",
-    "captainConfirmPassword": "Password123!"
-}
-```
-
-**Validation** :
-- `targetUserId` : non vide
-- `message` : optionnel, max 500 caractères
-- `captainConfirmPassword` : doit correspondre au mot de passe du capitaine
-
-**Réponse 201** :
-```json
-{
-    "success": true,
-    "message": "Invitation envoyée à bob_master.",
-    "invitation": {
-        "id": "inv-3001",
-        "targetUserId": "u-105",
-        "status": "pending",
-        "createdAt": "2026-10-16T19:00:00.000Z",
-        "expiresAt": "2026-10-16T19:30:00.000Z"
-    }
-}
-```
-
-**Erreurs possibles** :
-- `400 VALIDATION_ERROR` : données invalides
-- `401 AUTH_INVALID_CREDENTIALS` : mot de passe incorrect
-- `403 NOT_TEAM_CAPTAIN` : action réservée au capitaine
-- `404 NOT_FOUND` : utilisateur cible introuvable
-- `409 ALREADY_IN_TEAM` : cible déjà dans une équipe
-- `409 JOIN_REQUEST_ALREADY_DECIDED` : invitation pending existante
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/teams/me/invitations \
   -H "Authorization: Bearer eyJhbGciOi..." \
@@ -2229,20 +1286,35 @@ curl -X POST http://ctf.local/api/v1/teams/me/invitations \
   }'
 ```
 
----
+Réponse 201 :
 
-### 10.11 `GET /users/me/invitations`
-
-**Description** : Récupère les invitations reçues par l'utilisateur connecté.
-
-**Authentification** : Requise.
-
-**Headers** :
+```json
+{
+    "success": true,
+    "message": "Invitation envoyée à bob_master.",
+    "invitation": {
+        "id": "inv-3001",
+        "targetUserId": "u-105",
+        "status": "pending",
+        "createdAt": "2026-10-28T19:00:00.000Z",
+        "expiresAt": "2026-10-28T19:30:00.000Z"
+    }
+}
 ```
-Authorization: Bearer eyJhbGciOi...
+
+Erreurs : `AUTH_INVALID_CREDENTIALS`, `NOT_TEAM_CAPTAIN`, `NOT_FOUND`, `ALREADY_IN_TEAM`, `JOIN_REQUEST_ALREADY_DECIDED`.
+
+### 10.11 GET /users/me/invitations
+
+Requête :
+
+```bash
+curl http://ctf.local/api/v1/users/me/invitations \
+  -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
-**Réponse 200** :
+Réponse 200 :
+
 ```json
 [
     {
@@ -2250,160 +1322,77 @@ Authorization: Bearer eyJhbGciOi...
         "teamId": "team-01",
         "teamName": "CyberHackers",
         "captainUsername": "elysee_jjc",
-        "message": "On te veut dans l'équipe!",
+        "message": "On te veut!",
         "status": "pending",
-        "createdAt": "2026-10-16T19:00:00.000Z"
+        "createdAt": "2026-10-28T19:00:00.000Z"
     }
 ]
 ```
 
-**Exemple curl** :
-```bash
-curl http://ctf.local/api/v1/users/me/invitations \
-  -H "Authorization: Bearer eyJhbGciOi..."
-```
+### 10.12 POST /users/me/invitations/:invitationId/accept
 
----
+Requête :
 
-### 10.12 `POST /users/me/invitations/:invitationId/accept`
-
-**Description** : Accepte une invitation.
-
-**Authentification** : Requise.
-
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Payload** :
-```json
-{
-    "confirm": true
-}
-```
-
-**Validation** :
-- `confirm` : doit être `true`
-
-**Réponse 200** :
-```json
-{
-    "success": true
-}
-```
-
-**Effets de bord** :
-- L'utilisateur est ajouté à l'équipe
-- Toutes les demandes pending de l'utilisateur → `cancelled`
-- Toutes les autres invitations reçues par l'utilisateur → `cancelled`
-- Notifications envoyées à l'utilisateur et au capitaine
-
-**Erreurs possibles** :
-- `400 VALIDATION_ERROR` : données invalides
-- `404 NOT_FOUND` : invitation introuvable
-- `409 ALREADY_IN_TEAM` : déjà dans une équipe
-- `409 JOIN_REQUEST_ALREADY_DECIDED` : invitation déjà traitée
-- `409 TEAM_FULL` : équipe complète
-- `410 INVITATION_EXPIRED` : invitation expirée
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/users/me/invitations/inv-3001/accept \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -H "Content-Type: application/json" \
-  -d '{
-    "confirm": true
-  }'
+  -d '{ "confirm": true }'
 ```
 
----
+Réponse 200 : `{ "success": true }`.
 
-### 10.13 `POST /users/me/invitations/:invitationId/reject`
+Effets : rejoindre l'équipe, annuler demandes pending, annuler autres invitations pending, notification au capitaine.
 
-**Description** : Rejette une invitation.
+Erreurs : `VALIDATION_ERROR`, `NOT_FOUND`, `ALREADY_IN_TEAM`, `JOIN_REQUEST_ALREADY_DECIDED`, `TEAM_FULL`, `INVITATION_EXPIRED`.
 
-**Authentification** : Requise.
+### 10.13 POST /users/me/invitations/:invitationId/reject
 
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-```
+Requête :
 
-**Payload** :
-```json
-{
-    "reason": "Je préfère une autre équipe."
-}
-```
-
-**Validation** :
-- `reason` : optionnel, max 500 caractères
-
-**Réponse 200** :
-```json
-{
-    "success": true
-}
-```
-
-**Effets de bord** :
-- Notification envoyée au capitaine avec la raison
-
-**Erreurs possibles** :
-- `400 VALIDATION_ERROR` : données invalides
-- `404 NOT_FOUND` : invitation introuvable
-- `409 JOIN_REQUEST_ALREADY_DECIDED` : invitation déjà traitée
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/users/me/invitations/inv-3001/reject \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -H "Content-Type: application/json" \
-  -d '{
-    "reason": "Je préfère une autre équipe."
-  }'
+  -d '{ "reason": "Je préfère une autre équipe." }'
 ```
 
----
+Réponse 200 : `{ "success": true }`. Notification au capitaine.
 
 ### 10.14 Règles métier automatiques
 
-| Événement | Effet automatique |
-|-----------|-------------------|
+| Événement | Effet |
+|-----------|-------|
 | Utilisateur rejoint une équipe | Demandes pending vers autres équipes → `cancelled` |
 | Utilisateur rejoint une équipe | Invitations reçues → `cancelled` |
-| Équipe dissoute | Demandes + invitations liées → `expired` |
-| Équipe atteint `maxMembers` | Demandes pending → `rejected` (`TEAM_FULL`) |
-| Demande pending > 30 min | → `expired` (expiration automatique) |
-| Invitation pending > 30 min | → `expired` (expiration automatique) |
-| Capitaine exclut un membre | Peut renvoyer une demande après 5 min |
+| Équipe dissoute | Demandes + invitations → `expired` |
+| Équipe pleine | Demandes pending → `rejected` (`TEAM_FULL`) |
+| Demande pending > 30 min | → `expired` |
+| Invitation pending > 30 min | → `expired` |
+| Capitaine exclut membre | Peut renvoyer une demande après 5 min |
 
 ---
 
-## 11. Challenges — Workspace candidat
+## 11. Challenges — workspace candidat
 
-### 11.1 `GET /challenges`
+### 11.1 GET /challenges
 
-**Description** : Récupère la liste des challenges publiés.
+Requête :
 
-**Authentification** : Requise.
-
-**🔒 Masquage conditionnel** : Aucun `context`, `instructions`, `targetConfig`, `attachments`, `flagConfig` ni texte d'indice dans la liste.
-
-**Headers** :
-```
-Authorization: Bearer eyJhbGciOi...
+```bash
+curl http://ctf.local/api/v1/challenges \
+  -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
-**Réponse 200** :
+Masquage : `context`, `instructions`, `targetConfig`, `attachments`, `flagConfig`, texte d'indice jamais renvoyés dans la liste.
+
+Réponse 200 :
+
 ```json
 [
     {
         "id": "chal-01",
-        "title": "Infiltration du Portail RH",
+        "title": "Portail RH",
         "category": "web",
         "points": 100,
         "calculatedLevel": 1,
@@ -2422,11 +1411,12 @@ Authorization: Bearer eyJhbGciOi...
             "teamRequired": true,
             "minPlayersPerTeam": 2,
             "maxPlayersPerTeam": 3
-        }
+        },
+        "canMyTeamStart": true
     },
     {
         "id": "chal-02",
-        "title": "Analyse de Capture PCAP",
+        "title": "Analyse PCAP",
         "category": "forensics",
         "points": 150,
         "calculatedLevel": 2,
@@ -2439,45 +1429,26 @@ Authorization: Bearer eyJhbGciOi...
 ]
 ```
 
-**Statuts possibles** :
-- `locked` : prerequisites non satisfaits
-- `unlocked` : accessible
-- `in_progress` : démarré par l'équipe
-- `solved` : résolu par l'équipe
+Statuts : `locked`, `unlocked`, `in_progress`, `solved`.
 
-**Exemple curl** :
+### 11.2 GET /challenges/:id
+
+Requête :
+
 ```bash
-curl http://ctf.local/api/v1/challenges \
+curl http://ctf.local/api/v1/challenges/chal-01 \
   -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
----
+Réponse 200 (unlocked) :
 
-### 11.2 `GET /challenges/:id`
-
-**Description** : Récupère les détails d'un challenge.
-
-**Authentification** : Requise.
-
-**🔒 Masquage conditionnel** : Si `status = locked`, seuls les champs publics sont renvoyés.
-
-**Headers** :
-```
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Réponse 200 (unlocked)** :
 ```json
 {
     "id": "chal-01",
-    "title": "Infiltration du Portail RH",
+    "title": "Portail RH",
     "category": "web",
-    "context": "Un employé de la comptabilité a cliqué sur un fichier suspect...\nLe serveur RH interne semble vulnérable.",
-    "instructions": [
-        "Analysez la cible web accessible sur rh.lab.",
-        "Identifiez la vulnérabilité d'injection SQL.",
-        "Extraire la table 'credentials'."
-    ],
+    "context": "Un employé a cliqué...",
+    "instructions": ["Analysez rh.lab.", "Extraire credentials."],
     "points": 100,
     "calculatedLevel": 1,
     "status": "unlocked",
@@ -2501,20 +1472,8 @@ Authorization: Bearer eyJhbGciOi...
         "canMyTeamAcceptNewMembers": false
     },
     "hints": [
-        {
-            "id": "h-1",
-            "index": 1,
-            "isFree": true,
-            "cost": 0,
-            "isUnlocked": true
-        },
-        {
-            "id": "h-2",
-            "index": 2,
-            "isFree": false,
-            "cost": 15,
-            "isUnlocked": false
-        }
+        { "id": "h-1", "index": 1, "isFree": true, "cost": 0, "isUnlocked": true },
+        { "id": "h-2", "index": 2, "isFree": false, "cost": 15, "isUnlocked": false }
     ],
     "attachments": [
         {
@@ -2531,58 +1490,23 @@ Authorization: Bearer eyJhbGciOi...
 }
 ```
 
-**Réponse 200 (locked)** :
-```json
-{
-    "id": "chal-02",
-    "title": "Analyse de Capture PCAP",
-    "category": "forensics",
-    "points": 150,
-    "calculatedLevel": 2,
-    "status": "locked",
-    "prerequisites": {
-        "type": "AND",
-        "challengeIds": ["chal-01"]
-    }
-}
-```
+Réponse 200 (locked) : seulement `id`, `title`, `category`, `points`, `calculatedLevel`, `status`, `prerequisites`, `teamConstraints`.
 
-**Erreurs possibles** :
-- `404 NOT_FOUND` : challenge introuvable ou non publié
+Erreur : `NOT_FOUND`.
 
-**Exemple curl** :
+### 11.3 POST /challenges/:id/submit
+
+Requête :
+
 ```bash
-curl http://ctf.local/api/v1/challenges/chal-01 \
-  -H "Authorization: Bearer eyJhbGciOi..."
+curl -X POST http://ctf.local/api/v1/challenges/chal-01/submit \
+  -H "Authorization: Bearer eyJhbGciOi..." \
+  -H "Content-Type: application/json" \
+  -d '{ "flag": "CTF{SQLi_Byp4ss}" }'
 ```
 
----
+Réponse 200 (correct) :
 
-### 11.3 `POST /challenges/:id/submit`
-
-**Description** : Soumet un flag pour un challenge.
-
-**Authentification** : Requise + membre d'équipe.
-
-**Rate limiting** : 10 soumissions par minute par utilisateur.
-
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Payload** :
-```json
-{
-    "flag": "CTF{SQLi_Byp4ss_M4st3r_2026}"
-}
-```
-
-**Validation** :
-- `flag` : 3-500 caractères
-
-**Réponse 200 (succès)** :
 ```json
 {
     "success": true,
@@ -2596,269 +1520,144 @@ Authorization: Bearer eyJhbGciOi...
 }
 ```
 
-**Réponse 400 (échec)** :
-```json
-{
-    "success": false,
-    "isCorrect": false,
-    "message": "Flag incorrect.",
-    "attemptsRemaining": 7
-}
-```
+Réponse 200 (déjà résolu) : `{ "success": true, "isCorrect": true, "message": "Challenge déjà résolu.", "alreadySolved": true }`.
 
-**Réponse 429 (rate-limit)** :
-```json
-{
-    "success": false,
-    "message": "Trop de tentatives. Patientez.",
-    "retryAfterSeconds": 15
-}
-```
+Réponse 400 (incorrect) : `FLAG_INCORRECT`, `details.attemptsRemaining`.
 
-**Erreurs possibles** :
-- `400 VALIDATION_ERROR` : données invalides
-- `400 FLAG_INCORRECT` : flag erroné
-- `403 CHALLENGE_LOCKED` : challenge verrouillé
-- `400 CHALLENGE_NOT_STARTED` : challenge pas encore lancé
-- `429 ATTEMPTS_EXHAUSTED` : plus de tentatives
-- `429 RATE_LIMITED` : rate-limit atteint
+Erreurs : `CHALLENGE_LOCKED`, `CHALLENGE_NOT_STARTED`, `ATTEMPTS_EXHAUSTED`, `RATE_LIMITED`, `FLAG_INCORRECT`.
 
-**Exemple curl** :
-```bash
-curl -X POST http://ctf.local/api/v1/challenges/chal-01/submit \
-  -H "Authorization: Bearer eyJhbGciOi..." \
-  -H "Content-Type: application/json" \
-  -d '{
-    "flag": "CTF{SQLi_Byp4ss_M4st3r_2026}"
-  }'
-```
+### 11.4 POST /challenges/:id/upload-submission
 
----
+Requête :
 
-### 11.4 `POST /challenges/:id/upload-submission`
-
-**Description** : Téléverse un fichier de rendu pour un challenge.
-
-**Authentification** : Requise + membre d'équipe.
-
-**Headers** :
-```
-Content-Type: multipart/form-data
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Payload (multipart)** :
-- `file` (requis) : fichier (PDF, TXT, ZIP), max 20 MB
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Fichier téléversé.",
-    "submission": {
-        "id": "rendu-4001",
-        "fileName": "rapport_binome01.pdf",
-        "sizeBytes": 512000,
-        "sha256": "a1b2c3d4...",
-        "uploadedAt": "2026-10-16T18:45:00.000Z"
-    }
-}
-```
-
-**Erreurs possibles** :
-- `403 NOT_TEAM_MEMBER` : utilisateur hors équipe
-- `413 FILE_TOO_LARGE` : fichier trop volumineux
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/challenges/chal-01/upload-submission \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -F "file=@rapport.pdf"
 ```
 
----
+Champ `file` requis, max 20 MB.
 
-### 11.5 `DELETE /challenges/:id/upload-submission`
+Réponse 200 :
 
-**Description** : Annule le rendu téléversé.
-
-**Authentification** : Requise + membre d'équipe.
-
-**Headers** :
-```
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Réponse 200** :
 ```json
 {
     "success": true,
-    "message": "Rendu annulé."
+    "message": "Fichier téléversé.",
+    "submission": {
+        "id": "csub-4001",
+        "fileName": "rapport.pdf",
+        "sizeBytes": 512000,
+        "sha256": "a1b2c3...",
+        "uploadedAt": "2026-10-28T18:45:00.000Z"
+    }
 }
 ```
 
-**Exemple curl** :
+Erreurs : `NOT_FOUND` (challenge inexistant ou `fileSubmissionRequired = false`), `NOT_TEAM_MEMBER`, `FILE_TOO_LARGE`.
+
+### 11.5 DELETE /challenges/:id/upload-submission
+
+Requête :
+
 ```bash
 curl -X DELETE http://ctf.local/api/v1/challenges/chal-01/upload-submission \
   -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
----
+Réponse 200 : `{ "success": true, "message": "Rendu annulé." }`.
 
-### 11.6 `GET /challenges/:id/files/:fileId`
+### 11.6 GET /challenges/:id/files/:fileId
 
-**Description** : Télécharge un fichier joint à un challenge.
+Requête :
 
-**Authentification** : Requise.
-
-**🔒 Accès conditionnel** : Retourne le fichier binaire uniquement si le challenge est `unlocked`/`in_progress`/`solved` pour l'équipe.
-
-**Headers** :
-```
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Réponse** : Fichier binaire avec headers `Content-Disposition` et `Content-Type`.
-
-**Erreurs possibles** :
-- `403 CHALLENGE_LOCKED` : challenge verrouillé
-- `404 NOT_FOUND` : fichier introuvable
-
-**Exemple curl** :
 ```bash
 curl http://ctf.local/api/v1/challenges/chal-01/files/att-001 \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -o hint.pdf
 ```
 
----
+Réponse : binaire, avec `Content-Type` et `Content-Disposition`.
 
-### 11.7 `GET /challenges/:id/solves`
+Erreurs : `CHALLENGE_LOCKED`, `NOT_FOUND`.
 
-**Description** : Récupère la liste des équipes ayant résolu un challenge.
+### 11.7 GET /challenges/:id/solves
 
-**Authentification** : Requise.
+Requête :
 
-**Headers** :
-```
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Réponse 200** :
-```json
-[
-    {
-        "teamId": "team-01",
-        "teamName": "CyberHackers",
-        "solvedAt": "2026-10-16T18:35:00.000Z",
-        "isFirstBlood": true
-    },
-    {
-        "teamId": "team-05",
-        "teamName": "NullByte",
-        "solvedAt": "2026-10-16T18:47:00.000Z",
-        "isFirstBlood": false
-    }
-]
-```
-
-**Exemple curl** :
 ```bash
 curl http://ctf.local/api/v1/challenges/chal-01/solves \
   -H "Authorization: Bearer eyJhbGciOi..."
+```
+
+Réponse 200 :
+
+```json
+[
+    { "teamId": "team-01", "teamName": "CyberHackers", "solvedAt": "2026-10-28T18:35:00.000Z", "isFirstBlood": true },
+    { "teamId": "team-05", "teamName": "NullByte", "solvedAt": "2026-10-28T18:47:00.000Z", "isFirstBlood": false }
+]
 ```
 
 ---
 
 ## 12. Contraintes d'équipe par challenge
 
-### 12.1 Schéma `teamConstraints`
+### 12.1 Schéma teamConstraints
 
 | Champ | Type | Description |
 |-------|------|-------------|
-| `teamRequired` | boolean | Le challenge exige une équipe (min 2) |
-| `minPlayersPerTeam` | integer | Nombre minimum (défaut : 1) |
-| `maxPlayersPerTeam` | integer \| null | Si null → hérite du global admin |
-| `allowLateJoin` | boolean | `true` = adhésions acceptées après démarrage |
-| `lockOnFirstSubmission` | boolean | Verrouillage auto à la 1ʳᵉ soumission |
+| `teamRequired` | boolean | Exige une équipe (min 2) |
+| `minPlayersPerTeam` | integer | Min (défaut 1) |
+| `maxPlayersPerTeam` | integer/null | null = hérite du global |
+| `allowLateJoin` | boolean | Adhésions après démarrage |
+| `lockOnFirstSubmission` | boolean | Verrouillage à la 1re soumission |
 
-### 12.2 `POST /challenges/:id/start`
+### 12.2 POST /challenges/:id/start
 
-**Description** : Démarre un challenge pour l'équipe.
+Requête :
 
-**Authentification** : Requise + membre d'équipe.
-
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Payload** :
-```json
-{
-    "confirm": true
-}
+```bash
+curl -X POST http://ctf.local/api/v1/challenges/chal-01/start \
+  -H "Authorization: Bearer eyJhbGciOi..." \
+  -H "Content-Type: application/json" \
+  -d '{ "confirm": true }'
 ```
 
-**Validation** :
-- `confirm` : doit être `true`
+Réponse 200 :
 
-**Réponse 200** :
 ```json
 {
     "success": true,
-    "message": "Challenge démarré. Composition d'équipe figée.",
+    "message": "Challenge démarré.",
     "challenge": {
         "id": "chal-01",
         "status": "in_progress",
         "teamCompositionLocked": true,
-        "lockedAt": "2026-10-16T19:05:00.000Z",
+        "lockedAt": "2026-10-28T19:05:00.000Z",
         "teamSnapshot": {
             "members": [
-                {
-                    "id": "u-101",
-                    "username": "elysee_jjc"
-                },
-                {
-                    "id": "u-102",
-                    "username": "alice"
-                }
+                { "id": "u-101", "username": "elysee_jjc", "role": "captain" },
+                { "id": "u-102", "username": "alice", "role": "member" }
             ]
         }
     }
 }
 ```
 
-**Erreurs possibles** :
-- `400 VALIDATION_ERROR` : données invalides
-- `403 CHALLENGE_LOCKED` : challenge verrouillé
-- `409 CHALLENGE_COMPOSITION_LOCKED` : composition d'équipe invalide
+Erreurs : `VALIDATION_ERROR`, `CHALLENGE_LOCKED`, `CHALLENGE_COMPOSITION_LOCKED`.
 
-**Exemple curl** :
+### 12.3 GET /challenges/:id/team-status
+
+Requête :
+
 ```bash
-curl -X POST http://ctf.local/api/v1/challenges/chal-01/start \
-  -H "Authorization: Bearer eyJhbGciOi..." \
-  -H "Content-Type: application/json" \
-  -d '{
-    "confirm": true
-  }'
+curl http://ctf.local/api/v1/challenges/chal-01/team-status \
+  -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
----
+Réponse 200 :
 
-### 12.3 `GET /challenges/:id/team-status`
-
-**Description** : Récupère le statut de l'équipe sur un challenge.
-
-**Authentification** : Requise + membre d'équipe.
-
-**Headers** :
-```
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Réponse 200** :
 ```json
 {
     "challengeId": "chal-01",
@@ -2869,89 +1668,52 @@ Authorization: Bearer eyJhbGciOi...
     "currentMembersCount": 2,
     "allowLateJoin": false,
     "compositionLocked": true,
-    "lockedAt": "2026-10-16T19:05:00.000Z",
+    "lockedAt": "2026-10-28T19:05:00.000Z",
     "canStart": false,
     "canAcceptNewMembers": false,
     "pendingJoinRequestsCount": 0,
     "members": [
-        {
-            "id": "u-101",
-            "username": "elysee_jjc",
-            "role": "captain"
-        },
-        {
-            "id": "u-102",
-            "username": "alice",
-            "role": "member"
-        }
+        { "id": "u-101", "username": "elysee_jjc", "role": "captain" },
+        { "id": "u-102", "username": "alice", "role": "member" }
     ]
 }
 ```
 
-**Exemple curl** :
-```bash
-curl http://ctf.local/api/v1/challenges/chal-01/team-status \
-  -H "Authorization: Bearer eyJhbGciOi..."
-```
-
 ---
 
-## 13. Indices (Hints)
+## 13. Indices (hints)
 
-### 13.1 `GET /challenges/:id/hints`
+### 13.1 GET /challenges/:id/hints
 
-**Description** : Récupère la liste des indices d'un challenge.
+Requête :
 
-**Authentification** : Requise.
-
-**🔒 Principe** : le texte d'un indice n'est jamais renvoyé dans la liste. Accessible uniquement après déverrouillage explicite.
-
-**Headers** :
-```
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Réponse 200** :
-```json
-[
-    {
-        "id": "h-1",
-        "index": 1,
-        "isFree": true,
-        "cost": 0,
-        "isUnlocked": true,
-        "unlockedAt": "2026-10-16T18:25:00.000Z"
-    },
-    {
-        "id": "h-2",
-        "index": 2,
-        "isFree": false,
-        "cost": 15,
-        "isUnlocked": false
-    }
-]
-```
-
-**Exemple curl** :
 ```bash
 curl http://ctf.local/api/v1/challenges/chal-01/hints \
   -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
----
+Réponse 200 :
 
-### 13.2 `GET /challenges/:id/hints/:hintId`
-
-**Description** : Récupère le texte d'un indice débloqué.
-
-**Authentification** : Requise.
-
-**Headers** :
-```
-Authorization: Bearer eyJhbGciOi...
+```json
+[
+    { "id": "h-1", "index": 1, "isFree": true, "cost": 0, "isUnlocked": true, "unlockedAt": "..." },
+    { "id": "h-2", "index": 2, "isFree": false, "cost": 15, "isUnlocked": false }
+]
 ```
 
-**Réponse 200** :
+Le texte n'est jamais renvoyé dans la liste.
+
+### 13.2 GET /challenges/:id/hints/:hintId
+
+Requête :
+
+```bash
+curl http://ctf.local/api/v1/challenges/chal-01/hints/h-1 \
+  -H "Authorization: Bearer eyJhbGciOi..."
+```
+
+Réponse 200 :
+
 ```json
 {
     "id": "h-1",
@@ -2959,53 +1721,35 @@ Authorization: Bearer eyJhbGciOi...
     "isFree": true,
     "cost": 0,
     "isUnlocked": true,
-    "text": "Regardez du côté du paramètre 'username' dans la requête POST.",
-    "unlockedAt": "2026-10-16T18:25:00.000Z"
+    "text": "Regardez le paramètre username.",
+    "unlockedAt": "..."
 }
 ```
 
-**Erreurs possibles** :
-- `403 HINT_LOCKED` : indice verrouillé
-- `404 NOT_FOUND` : indice introuvable
+Erreurs : `HINT_LOCKED`, `NOT_FOUND`.
 
-**Exemple curl** :
+### 13.3 POST /challenges/:id/hints/:hintId/unlock
+
+Déduit les points via soumission négative (`__HINT_UNLOCK__:<hintId>`).
+
+Requête :
+
 ```bash
-curl http://ctf.local/api/v1/challenges/chal-01/hints/h-1 \
-  -H "Authorization: Bearer eyJhbGciOi..."
+curl -X POST http://ctf.local/api/v1/challenges/chal-01/hints/h-2/unlock \
+  -H "Authorization: Bearer eyJhbGciOi..." \
+  -H "Content-Type: application/json" \
+  -d '{ "confirm": true }'
 ```
 
----
+Réponse 200 :
 
-### 13.3 `POST /challenges/:id/hints/:hintId/unlock`
-
-**Description** : Débloque un indice (déduit les points).
-
-**Authentification** : Requise + membre d'équipe.
-
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Payload** :
-```json
-{
-    "confirm": true
-}
-```
-
-**Validation** :
-- `confirm` : doit être `true`
-
-**Réponse 200** :
 ```json
 {
     "success": true,
     "hint": {
         "id": "h-2",
         "index": 2,
-        "text": "Essayez la payload ' OR 1=1--",
+        "text": "Essayez UNION SELECT",
         "cost": 15,
         "isUnlocked": true
     },
@@ -3014,138 +1758,86 @@ Authorization: Bearer eyJhbGciOi...
 }
 ```
 
-**Erreurs possibles** :
-- `400 VALIDATION_ERROR` : données invalides
-- `403 HINT_LOCKED` : indice verrouillé
-- `404 NOT_FOUND` : indice introuvable
-- `409 HINT_ALREADY_UNLOCKED` : indice déjà débloqué
-
-**Exemple curl** :
-```bash
-curl -X POST http://ctf.local/api/v1/challenges/chal-01/hints/h-2/unlock \
-  -H "Authorization: Bearer eyJhbGciOi..." \
-  -H "Content-Type: application/json" \
-  -d '{
-    "confirm": true
-  }'
-```
+Erreurs : `HINT_LOCKED`, `HINT_ALREADY_UNLOCKED`, `NOT_FOUND`.
 
 ---
 
 ## 14. Terminal WebSocket
 
-### 14.1 `GET /challenges/terminal-config`
+### 14.1 GET /challenges/terminal-config
 
-**Description** : Récupère la configuration de connexion au terminal WebSocket.
+Requête :
 
-**Authentification** : Requise + membre d'équipe.
-
-**Headers** :
-```
-Authorization: Bearer eyJhbGciOi...
+```bash
+curl http://ctf.local/api/v1/challenges/terminal-config \
+  -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
-**Réponse 200** :
+Réponse 200 :
+
 ```json
 {
     "success": true,
     "teamId": "team-01",
+    "binomeNumber": 1,
     "wsUrl": "wss://term-01.ctf.local/ws",
     "token": "ws-otp-8f7e6d5c4b3a",
     "expiresIn": 300
 }
 ```
 
-**🔒 Sécurité** :
-- WebSocket en `wss://` obligatoire (certificat auto-signé distribué)
-- Token transmis via l'en-tête `Sec-WebSocket-Protocol` lors du handshake
-- Token éphémère (5 minutes)
-- Vérification stricte de l'en-tête `Origin`
+Sécurité : `wss://` obligatoire, token via `Sec-WebSocket-Protocol`, TTL 5 min, vérification `Origin`.
 
-**Exemple curl** :
-```bash
-curl http://ctf.local/api/v1/challenges/terminal-config \
-  -H "Authorization: Bearer eyJhbGciOi..."
-```
+Erreur : `NOT_TEAM_MEMBER`. Erreur 500 si `binome_number` non configuré.
 
-**Exemple connexion WebSocket (JavaScript)** :
+Exemple connexion client :
+
 ```javascript
 const config = await fetch('/api/v1/challenges/terminal-config', {
     headers: { 'Authorization': `Bearer ${token}` }
 }).then(r => r.json());
 
 const ws = new WebSocket(config.wsUrl, ['ctf-token', config.token]);
-
-ws.onopen = () => {
-    console.log('Terminal connecté');
-};
-
-ws.onmessage = (event) => {
-    console.log(event.data);
-};
 ```
 
 ---
 
-## 15. Sites fictifs & Flags dynamiques
+## 15. Sites fictifs et flags dynamiques
 
-### 15.1 Concepts
+### 15.1 GET /challenges/:id/flag/token
 
-**Sites fictifs** : Pages web HTML/CSS/JS déployées dans les réseaux virtuels des binômes pour servir de cibles de challenges.
+Génère un token usage unique (TTL 30 s), un seul actif par triplet (team, challenge, site).
 
-**Flags dynamiques** : Flags générés automatiquement selon des règles (par équipe, global, rotatif) pour éviter le partage.
+Requête :
 
-### 15.2 `GET /challenges/:id/flag/token`
-
-**Description** : Génère un token d'accès au flag dynamique pour l'équipe connectée.
-
-**Authentification** : Requise + membre d'équipe.
-
-**🔒 Sécurité** :
-- Token à usage unique (TTL 30 secondes)
-- Token lié à l'IP/MAC de l'équipe
-- Un seul token actif par (équipe, challenge)
-
-**Headers** :
-```
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "token": "ftok-abc123def456",
-    "expiresIn": 30,
-    "challengeId": "chal-01"
-}
-```
-
-**Erreurs possibles** :
-- `403 NOT_TEAM_MEMBER` : utilisateur hors équipe
-- `404 NOT_FOUND` : challenge introuvable
-
-**Exemple curl** :
 ```bash
 curl http://ctf.local/api/v1/challenges/chal-01/flag/token \
   -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
----
+Réponse 200 :
 
-### 15.3 `GET /challenges/:id/flag`
-
-**Description** : Récupère le flag dynamique pour l'équipe connectée.
-
-**Authentification** : Requise + membre d'équipe + token valide.
-
-**Headers** :
-```
-Authorization: Bearer eyJhbGciOi...
-X-CTF-Token: ftok-abc123def456
+```json
+{
+    "success": true,
+    "token": "ftok_abc123def456",
+    "expiresIn": 30,
+    "challengeId": "chal-01"
+}
 ```
 
-**Réponse 200** :
+### 15.2 GET /challenges/:id/flag
+
+Requête :
+
+```bash
+curl http://ctf.local/api/v1/challenges/chal-01/flag \
+  -H "Authorization: Bearer eyJhbGciOi..." \
+  -H "X-CTF-Token: ftok_abc123def456"
+```
+
+Réponse 200 :
+
 ```json
 {
     "success": true,
@@ -3154,77 +1846,178 @@ X-CTF-Token: ftok-abc123def456
 }
 ```
 
-**Erreurs possibles** :
-- `401 FLAG_TOKEN_MISSING` : token manquant
-- `401 FLAG_TOKEN_INVALID` : token invalide ou expiré
-- `403 NOT_TEAM_MEMBER` : utilisateur hors équipe
-- `404 NOT_FOUND` : challenge introuvable
+Le token est marqué `used = true` après succès.
 
-**Exemple curl** :
-```bash
-curl http://ctf.local/api/v1/challenges/chal-01/flag \
-  -H "Authorization: Bearer eyJhbGciOi..." \
-  -H "X-CTF-Token: ftok-abc123def456"
-```
+Erreurs : `FLAG_TOKEN_MISSING`, `FLAG_TOKEN_INVALID`, `NOT_TEAM_MEMBER`, `NOT_FOUND`.
 
----
-
-### 15.4 Types de flags
-
-| Type | Description |
-|------|-------------|
-| `static` | Valeur fixe en BDD, comparaison case-sensitive ou non |
-| `dynamic` | Généré selon règles : `per_team`, `global`, `time_rotating` |
-
-### 15.5 Configuration `flagConfig` (dynamic)
+### 15.3 Configuration flagConfig dynamic
 
 ```json
 {
     "type": "dynamic",
     "generator": "per_team",
     "template": "CTF{DYN_%TEAM_SHORT%_%LEVEL%_%HASH8%}",
-    "secret": "seed_2026_secure",
-    "regeneration": {
-        "enabled": false,
-        "intervalSeconds": null
-    },
-    "validity": {
-        "durationSeconds": 3600
-    }
+    "secret": "seed_2026",
+    "caseSensitive": true,
+    "validity": { "durationSeconds": 3600 }
 }
 ```
 
-### 15.6 Générateurs disponibles
+Générateurs : `per_team`, `global`, `time_rotating`.
 
-| Générateur | Description | Exemple |
-|------------|-------------|---------|
-| `per_team` | Unique par équipe | `CTF{DYN_01_1_a3f8b2c1}` |
-| `global` | Même flag pour tous | `CTF{GLOBAL_f4e5d6c7}` |
-| `time_rotating` | Change toutes les N secondes | `CTF{ROT_14h30_a1b2c3d4}` |
+Variables de template :
 
-### 15.7 Variables de template
+| Token | Valeur |
+|-------|--------|
+| `%TEAM_SHORT%` | ID équipe sans préfixe `team-` |
+| `%LEVEL%` | calculated_level |
+| `%HASH8%` | 8 premiers caractères SHA256 |
+| `%GEN%` | Numéro de génération |
+| `%PERIOD%` | Période temporelle (rotatif) |
 
-| Variable | Description |
-|----------|-------------|
-| `%TEAM_SHORT%` | Numéro d'équipe (`01`, `02`, ...) |
-| `%LEVEL%` | Niveau du challenge |
-| `%HASH8%` | Hash SHA256 (8 premiers caractères) |
-| `%GEN%` | Numéro de génération (après régénération) |
-| `%PERIOD%` | Période temporelle (time_rotating) |
+### 15.4 Cycle d'accès
+
+1. `GET /challenges/:id/flag/token` : génère ou retourne un token valide
+2. `GET /challenges/:id/flag` avec `X-CTF-Token` : valide, marque `used = true`, retourne le flag
+3. Rejeu impossible
+
+### 15.5 Régénération
+
+`POST /admin/challenges/:id/regenerate-flag` :
+
+- Désactive anciens flags
+- Incrémente `generation`
+- Crée nouveau flag
+- Révoque tokens actifs pour le couple
+- Log dans `admin_modifications`
+- Si `restart_challenge`, notifie les équipes
 
 ---
 
-## 16. Scoreboard
+## 16. OSINT
 
-### 16.1 `GET /scoreboard/mountain`
+### 16.1 GET /challenges/:id/osint/config
 
-**Description** : Récupère la vue "montagne" du scoreboard (position des équipes par niveau).
+Requête :
 
-**Authentification** : Aucune (route publique).
+```bash
+curl http://ctf.local/api/v1/challenges/chal-01/osint/config \
+  -H "Authorization: Bearer eyJhbGciOi..."
+```
 
-**Rate limiting** : 60 requêtes par minute par IP.
+Réponse 200 :
 
-**Réponse 200** :
+```json
+{
+    "mode": "simulated",
+    "internetEnabled": false,
+    "verificationType": "question_answer",
+    "allowlist": []
+}
+```
+
+Modes : `simulated`, `hybrid`, `real`. Vérification : `static_flag`, `question_answer`, `chain`, `proof_submission`.
+
+### 16.2 GET /challenges/:id/osint/search
+
+Requête :
+
+```bash
+curl "http://ctf.local/api/v1/challenges/chal-01/osint/search?q=mot" \
+  -H "Authorization: Bearer eyJhbGciOi..."
+```
+
+Réponse 200 :
+
+```json
+{
+    "query": "mot",
+    "total": 2,
+    "results": [
+        {
+            "type": "site_config",
+            "domain": "rh.lab",
+            "url": "http://rh.lab",
+            "title": "Portail RH",
+            "snippet": "...",
+            "siteId": "site-xxxxx"
+        }
+    ]
+}
+```
+
+Types : `site_config`, `site_file`. Max 50 résultats.
+
+### 16.3 POST /challenges/:id/osint/verify
+
+Mode Q&A (JSON) :
+
+```bash
+curl -X POST http://ctf.local/api/v1/challenges/chal-01/osint/verify \
+  -H "Authorization: Bearer eyJhbGciOi..." \
+  -H "Content-Type: application/json" \
+  -d '{ "questionId": "osint-q-xxxxx", "answerText": "réponse" }'
+```
+
+Mode preuve (multipart) :
+
+```bash
+curl -X POST http://ctf.local/api/v1/challenges/chal-01/osint/verify \
+  -H "Authorization: Bearer eyJhbGciOi..." \
+  -F "proof=@preuve.png" \
+  -F "description=Capture d'écran"
+```
+
+Réponse 200 (Q&A correct) :
+
+```json
+{
+    "success": true,
+    "isCorrect": true,
+    "message": "Bonne réponse !",
+    "pointsEarned": 50,
+    "nextQuestionId": "osint-q-yyyyy"
+}
+```
+
+Réponse 200 (preuve) :
+
+```json
+{
+    "success": true,
+    "message": "Preuve soumise...",
+    "proofId": "proof-xxxxx",
+    "status": "pending"
+}
+```
+
+### 16.4 GET /challenges/:id/osint/graph
+
+Requête :
+
+```bash
+curl http://ctf.local/api/v1/challenges/chal-01/osint/graph \
+  -H "Authorization: Bearer eyJhbGciOi..."
+```
+
+Réponse 200 : `{ "nodes": [], "edges": [] }`.
+
+---
+
+## 17. Scoreboard
+
+### 17.1 GET /scoreboard/mountain
+
+Publique. Rate-limitée 60/min IP. Cache 2 s.
+
+Requête :
+
+```bash
+curl http://ctf.local/api/v1/scoreboard/mountain
+```
+
+Réponse 200 :
+
 ```json
 {
     "totalLevels": 5,
@@ -3233,54 +2026,46 @@ curl http://ctf.local/api/v1/challenges/chal-01/flag \
         {
             "teamId": "team-01",
             "teamName": "CyberHackers",
-            "logoUrl": "/uploads/logos/team-01.png",
-            "color": "#FF5733",
+            "logoUrl": null,
+            "color": "#3B82F6",
             "currentLevel": 3,
-            "lastLevelClearedAt": "2026-10-16T18:40:00.000Z"
+            "lastLevelClearedAt": "2026-10-28T18:40:00.000Z"
         }
     ]
 }
 ```
 
-**🔒 Freeze** : Si `freezeActive = true`, les données sont figées côté backend.
+`currentLevel` : niveau max atteint par l'équipe.
 
-**Exemple curl** :
+### 17.2 GET /scoreboard/leaderboard
+
+Publique. Cache 2 s uniquement sur `limit=50&offset=0`.
+
+Requête :
+
 ```bash
-curl http://ctf.local/api/v1/scoreboard/mountain
+curl "http://ctf.local/api/v1/scoreboard/leaderboard?limit=50&offset=0"
 ```
 
----
+Réponse 200 :
 
-### 16.2 `GET /scoreboard/leaderboard`
-
-**Description** : Récupère le classement complet.
-
-**Authentification** : Aucune (route publique).
-
-**Rate limiting** : 60 requêtes par minute par IP.
-
-**Query params** :
-- `limit` (optionnel) : nombre d'éléments (défaut : 50, max : 100)
-- `offset` (optionnel) : décalage (défaut : 0)
-
-**Réponse 200** :
 ```json
 {
     "freezeActive": false,
-    "updatedAt": "2026-10-16T18:50:00.000Z",
+    "updatedAt": "2026-10-28T18:50:00.000Z",
     "entries": [
         {
             "rank": 1,
             "teamId": "team-01",
             "teamName": "CyberHackers",
-            "logoUrl": "/uploads/logos/team-01.png",
+            "logoUrl": null,
             "members": ["Jean Jacques Codo", "Alice"],
             "points": 350,
             "solvedCount": 3,
             "totalChallenges": 12,
             "progressPercent": 25,
             "firstBloodCount": 1,
-            "lastSolveTimestamp": "2026-10-16T18:40:00.000Z"
+            "lastSolveTimestamp": "2026-10-28T18:40:00.000Z"
         }
     ],
     "total": 12,
@@ -3289,20 +2074,18 @@ curl http://ctf.local/api/v1/scoreboard/mountain
 }
 ```
 
-**Exemple curl** :
+### 17.3 GET /scoreboard/team/:teamId
+
+Publique. Cache 5 s.
+
+Requête :
+
 ```bash
-curl "http://ctf.local/api/v1/scoreboard/leaderboard?limit=50&offset=0"
+curl http://ctf.local/api/v1/scoreboard/team/team-01
 ```
 
----
+Réponse 200 :
 
-### 16.3 `GET /scoreboard/team/:teamId`
-
-**Description** : Récupère les détails d'une équipe dans le scoreboard.
-
-**Authentification** : Aucune (route publique).
-
-**Réponse 200** :
 ```json
 {
     "teamId": "team-01",
@@ -3314,100 +2097,34 @@ curl "http://ctf.local/api/v1/scoreboard/leaderboard?limit=50&offset=0"
             "challengeId": "chal-01",
             "title": "Portail RH",
             "points": 100,
-            "solvedAt": "2026-10-16T18:35:00.000Z",
+            "solvedAt": "2026-10-28T18:35:00.000Z",
             "isFirstBlood": true
         }
     ]
 }
 ```
 
-**Erreurs possibles** :
-- `404 NOT_FOUND` : équipe introuvable
-
-**Exemple curl** :
-```bash
-curl http://ctf.local/api/v1/scoreboard/team/team-01
-```
+Erreur : `NOT_FOUND`.
 
 ---
 
-## 17. Administration — Paramètres globaux
+## 18. Administration — paramètres globaux
 
-### 17.1 `GET /admin/settings`
+### 18.1 GET /admin/settings
 
-**Description** : Récupère tous les paramètres globaux.
+Requête :
 
-**Authentification** : Requise + rôle admin.
-
-**Headers** :
-```
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Réponse 200** :
-```json
-{
-    "platformName": "CTF-AirGapped",
-    "ctfState": "running",
-    "scoreboardFrozen": false,
-    "maxMembersPerTeam": 4,
-    "rateLimitSeconds": 15,
-    "requireApprovalForTeams": true,
-    "registrationOpen": true,
-    "eventStart": "2026-10-16T18:00:00.000Z",
-    "eventEnd": "2026-10-16T22:00:00.000Z",
-    "freezeBeforeEndSeconds": 1800
-}
-```
-
-**Exemple curl** :
 ```bash
 curl http://ctf.local/api/v1/admin/settings \
   -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
----
+Réponse 200 : objet à plat avec `platformName`, `ctfState`, `registrationOpen`, `scoreboardFrozen`, `maxMembersPerTeam`, `rateLimitSeconds`, `osint_default_mode`, `osint_allow_internet`, `osint_max_requests_per_team`, `site_default_robots_txt`, `site_auto_deploy`, `site_network_isolation_level`, `auto_calc_levels`, `level_calculation_formula`, `first_blood_bonus_points`, `maintenance_message`, `maintenance_until`.
 
-### 17.2 `PUT /admin/settings`
+### 18.2 PUT /admin/settings
 
-**Description** : Met à jour les paramètres globaux.
+Requête :
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
-
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-X-Admin-Key: MasterAdminKey2026!
-```
-
-**Payload** :
-```json
-{
-    "ctfState": "paused",
-    "scoreboardFrozen": true,
-    "maxMembersPerTeam": 5,
-    "rateLimitSeconds": 10,
-    "registrationOpen": false
-}
-```
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Paramètres mis à jour avec succès.",
-    "updated": {
-        "ctfState": "paused",
-        "scoreboardFrozen": true,
-        "maxMembersPerTeam": 5,
-        "rateLimitSeconds": 10,
-        "registrationOpen": false
-    }
-}
-```
-
-**Exemple curl** :
 ```bash
 curl -X PUT http://ctf.local/api/v1/admin/settings \
   -H "Authorization: Bearer eyJhbGciOi..." \
@@ -3419,46 +2136,26 @@ curl -X PUT http://ctf.local/api/v1/admin/settings \
   }'
 ```
 
----
+Réponse 200 : `{ "success": true, "message": "Paramètres mis à jour.", "settings": { ... } }`.
 
-### 17.3 `POST /admin/system/maintenance`
+Clés inconnues ignorées avec warning log.
 
-**Description** : Active le mode maintenance.
+### 18.3 POST /admin/settings/reset
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
+Requête :
 
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-X-Admin-Key: MasterAdminKey2026!
-```
-
-**Payload** :
-```json
-{
-    "durationSeconds": 600,
-    "message": "Maintenance réseau imminente."
-}
+```bash
+curl -X POST http://ctf.local/api/v1/admin/settings/reset \
+  -H "Authorization: Bearer eyJhbGciOi..." \
+  -H "X-Admin-Key: MasterAdminKey2026!"
 ```
 
-**Validation** :
-- `durationSeconds` : 60-86400 secondes
-- `message` : max 500 caractères
+Réponse 200 : `{ "success": true, "message": "Paramètres réinitialisés.", "settings": { ... } }`.
 
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Mode maintenance activé pour 600 secondes.",
-    "maintenance": {
-        "until": "2026-10-16T19:10:00.000Z",
-        "message": "Maintenance réseau imminente."
-    }
-}
-```
+### 18.4 POST /admin/system/maintenance
 
-**Exemple curl** :
+Requête :
+
 ```bash
 curl -X POST http://ctf.local/api/v1/admin/system/maintenance \
   -H "Authorization: Bearer eyJhbGciOi..." \
@@ -3466,269 +2163,67 @@ curl -X POST http://ctf.local/api/v1/admin/system/maintenance \
   -H "Content-Type: application/json" \
   -d '{
     "durationSeconds": 600,
-    "message": "Maintenance réseau imminente."
+    "message": "Maintenance imminente."
   }'
 ```
 
----
+Réponse 200 : `{ "success": true, "message": "...", "maintenance": { "until": "...", "message": "..." } }`.
 
-### 17.4 `POST /admin/scoreboard/recalculate`
+### 18.5 POST /admin/scoreboard/recalculate
 
-**Description** : Recalcule manuellement le scoreboard.
+Requête :
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
-
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-X-Admin-Key: MasterAdminKey2026!
-```
-
-**Payload** :
-```json
-{
-    "alsoRecalculateLevels": true
-}
-```
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Scoreboard recalculé et cache invalidé."
-}
-```
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/admin/scoreboard/recalculate \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -H "X-Admin-Key: MasterAdminKey2026!" \
   -H "Content-Type: application/json" \
-  -d '{
-    "alsoRecalculateLevels": true
-  }'
+  -d '{ "alsoRecalculateLevels": true }'
 ```
+
+Réponse 200 : `{ "success": true, "message": "..." }`.
 
 ---
 
-## 18. Administration — Challenges
+## 19. Administration — challenges
 
-### 18.1 `GET /admin/challenges`
+### 19.1 GET /admin/challenges
 
-**Description** : Récupère la liste de tous les challenges (admin).
+Requête :
 
-**Authentification** : Requise + rôle admin.
-
-**Headers** :
-```
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Réponse 200** :
-```json
-[
-    {
-        "id": "chal-01",
-        "title": "Infiltration du Portail RH",
-        "category": "web",
-        "points": 100,
-        "calculatedLevel": 1,
-        "status": "published",
-        "order": 1,
-        "solvedCount": 3,
-        "hintsCount": 2,
-        "teamConstraints": {
-            "teamRequired": true,
-            "minPlayersPerTeam": 2,
-            "maxPlayersPerTeam": 3,
-            "allowLateJoin": false,
-            "lockOnFirstSubmission": true
-        },
-        "prerequisites": {
-            "type": "AND",
-            "challengeIds": []
-        }
-    }
-]
-```
-
-**Exemple curl** :
 ```bash
 curl http://ctf.local/api/v1/admin/challenges \
   -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
----
+Réponse 200 : tableau avec `id`, `title`, `category`, `points`, `calculatedLevel`, `status`, `order`, `solvedCount`, `hintsCount`, `attachmentsCount`, `teamConstraints`, `prerequisites`, `osintMode`, `createdAt`, `publishedAt`.
 
-### 18.2 `GET /admin/challenges/:id`
+### 19.2 GET /admin/challenges/:id
 
-**Description** : Récupère les détails complets d'un challenge (admin).
+Requête :
 
-**Authentification** : Requise + rôle admin.
-
-**Headers** :
-```
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Réponse 200** :
-```json
-{
-    "id": "chal-01",
-    "title": "Infiltration du Portail RH",
-    "category": "web",
-    "context": "Un employé a cliqué sur un lien suspect...",
-    "instructions": ["Analysez rh.lab.", "Extraire la table 'credentials'."],
-    "points": 100,
-    "attemptsAllowed": 10,
-    "rateLimitSeconds": 15,
-    "teamConstraints": {
-        "teamRequired": true,
-        "minPlayersPerTeam": 2,
-        "maxPlayersPerTeam": 3,
-        "allowLateJoin": false,
-        "lockOnFirstSubmission": true,
-        "effectiveMaxPlayers": 3
-    },
-    "targetConfig": {
-        "enabled": true,
-        "domain": "rh.lab",
-        "ip": "10.0.1.50",
-        "port": 80
-    },
-    "hints": [
-        {
-            "id": "h-1",
-            "text": "Regardez le paramètre username.",
-            "isFree": true,
-            "cost": 0
-        },
-        {
-            "id": "h-2",
-            "text": "Payload UNION SELECT",
-            "isFree": false,
-            "cost": 15
-        }
-    ],
-    "flagConfig": {
-        "type": "static",
-        "value": "CTF{SQLi_Byp4ss_M4st3r_2026}",
-        "caseSensitive": true
-    },
-    "prerequisites": {
-        "type": "AND",
-        "challengeIds": []
-    },
-    "status": "published",
-    "order": 1
-}
-```
-
-**Exemple curl** :
 ```bash
 curl http://ctf.local/api/v1/admin/challenges/chal-01 \
   -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
----
+Réponse 200 : détail complet avec `context`, `instructions`, `teamConstraints`, `targetConfig`, `hints`, `flagConfig`, `prerequisites`, `attachments`, `osintConfig`.
 
-### 18.3 `GET /admin/challenges/:id/preview`
+### 19.3 GET /admin/challenges/:id/preview
 
-**Description** : Prévisualise le HTML de la cible web d'un challenge.
+Requête :
 
-**Authentification** : Requise + rôle admin.
-
-**Headers** :
-```
-Authorization: Bearer eyJhbGciOi...
-```
-
-**Réponse** : HTML brut (Content-Type: text/html)
-
-**Exemple curl** :
 ```bash
 curl http://ctf.local/api/v1/admin/challenges/chal-01/preview \
   -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
----
+Réponse : HTML brut.
 
-### 18.4 `POST /admin/challenges`
+### 19.4 POST /admin/challenges
 
-**Description** : Crée un nouveau challenge.
+Requête :
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
-
-**Headers** :
-```
-Content-Type: multipart/form-data
-Authorization: Bearer eyJhbGciOi...
-X-Admin-Key: MasterAdminKey2026!
-```
-
-**Payload (multipart)** :
-- `data` (requis) : JSON string contenant la configuration du challenge
-- `webArchive` (optionnel) : fichier ZIP de la cible web
-- `attachments` (optionnel) : fichiers joints multiples
-
-**Exemple de `data`** :
-```json
-{
-    "title": "Infiltration du Portail RH",
-    "category": "web",
-    "context": "Un employé a cliqué sur un lien suspect...",
-    "instructions": ["Analysez rh.lab.", "Extraire la table 'credentials'."],
-    "points": 100,
-    "attemptsAllowed": 10,
-    "rateLimitSeconds": 15,
-    "teamConstraints": {
-        "teamRequired": true,
-        "minPlayersPerTeam": 2,
-        "maxPlayersPerTeam": 3,
-        "allowLateJoin": false,
-        "lockOnFirstSubmission": true
-    },
-    "targetConfig": {
-        "enabled": true,
-        "domain": "rh.lab",
-        "ip": "10.0.1.50",
-        "port": 80
-    },
-    "hints": [
-        {"text": "Regardez le paramètre username.", "isFree": true, "cost": 0},
-        {"text": "Payload UNION SELECT", "isFree": false, "cost": 15}
-    ],
-    "flagConfig": {
-        "type": "static",
-        "value": "CTF{...}",
-        "caseSensitive": true
-    },
-    "prerequisites": {
-        "type": "AND",
-        "challengeIds": []
-    },
-    "status": "published"
-}
-```
-
-**Réponse 201** :
-```json
-{
-    "success": true,
-    "message": "Challenge créé.",
-    "challenge": {
-        "id": "chal-01",
-        "title": "Infiltration du Portail RH",
-        "status": "published"
-    }
-}
-```
-
-**🔒 Protection Zip Slip** : L'archive ZIP est validée avant décompression (voir section 2.2.6).
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/admin/challenges \
   -H "Authorization: Bearer eyJhbGciOi..." \
@@ -3738,282 +2233,133 @@ curl -X POST http://ctf.local/api/v1/admin/challenges \
   -F "attachments=@hint.pdf"
 ```
 
----
+Multipart : `data` (JSON string), `webArchive` (ZIP optionnel), `attachments` (fichiers multiples optionnels, max 10).
 
-### 18.5 `PUT /admin/challenges/:id`
+Réponse 201 : `{ "success": true, "challenge": { "id": "chal-01", "title": "...", "status": "..." } }`.
 
-**Description** : Met à jour un challenge.
+`title` absent → génération `Challenge <8_chars_id>`.
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
+Erreurs : `INVALID_DATA`, `ZIP_SLIP_DETECTED`, `FILE_TOO_LARGE`.
 
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-X-Admin-Key: MasterAdminKey2026!
-```
+### 19.5 PUT /admin/challenges/:id
 
-**Payload** :
-```json
-{
-    "title": "Nouveau titre",
-    "points": 150,
-    "status": "published"
-}
-```
+Requête :
 
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Challenge mis à jour.",
-    "challenge": {
-        "id": "chal-01",
-        "title": "Nouveau titre"
-    }
-}
-```
-
-**Exemple curl** :
 ```bash
 curl -X PUT http://ctf.local/api/v1/admin/challenges/chal-01 \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -H "X-Admin-Key: MasterAdminKey2026!" \
   -H "Content-Type: application/json" \
-  -d '{
-    "title": "Nouveau titre",
-    "points": 150
-  }'
+  -d '{ "title": "Nouveau titre", "points": 150, "status": "published" }'
 ```
 
----
+Réponse 200 : `{ "success": true, "challenge": { ... } }`.
 
-### 18.6 `POST /admin/challenges/:id/duplicate`
+### 19.6 POST /admin/challenges/:id/duplicate
 
-**Description** : Duplique un challenge.
+Requête :
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
-
-**Réponse 201** :
-```json
-{
-    "success": true,
-    "message": "Challenge dupliqué.",
-    "challenge": {
-        "id": "chal-02"
-    }
-}
-```
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/admin/challenges/chal-01/duplicate \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -H "X-Admin-Key: MasterAdminKey2026!"
 ```
 
----
+Réponse 201 : `{ "success": true, "challenge": { "id": "chal-02" } }`. Suffixe `(copie)`, statut `draft`.
 
-### 18.7 `POST /admin/challenges/:id/publish`
+### 19.7 POST /admin/challenges/:id/publish
 
-**Description** : Publie un challenge.
+Requête :
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Challenge publié.",
-    "challenge": {
-        "id": "chal-01",
-        "status": "published"
-    }
-}
-```
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/admin/challenges/chal-01/publish \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -H "X-Admin-Key: MasterAdminKey2026!"
 ```
 
----
+Réponse 200 : `{ "success": true, "challenge": { "id": "...", "status": "published" } }`.
 
-### 18.8 `POST /admin/challenges/:id/unpublish`
+### 19.8 POST /admin/challenges/:id/unpublish
 
-**Description** : Dépublie un challenge.
+Requête :
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Challenge dépublié.",
-    "challenge": {
-        "id": "chal-01",
-        "status": "unpublished"
-    }
-}
-```
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/admin/challenges/chal-01/unpublish \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -H "X-Admin-Key: MasterAdminKey2026!"
 ```
 
----
+Réponse 200 : `{ "success": true, "challenge": { "status": "unpublished" } }`.
 
-### 18.9 `DELETE /admin/challenges/:id`
+### 19.9 DELETE /admin/challenges/:id
 
-**Description** : Supprime un challenge.
+Requête :
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Challenge supprimé."
-}
-```
-
-**Exemple curl** :
 ```bash
 curl -X DELETE http://ctf.local/api/v1/admin/challenges/chal-01 \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -H "X-Admin-Key: MasterAdminKey2026!"
 ```
 
----
+Suppression cascade : submissions, challenge_starts, challenge_submissions, hints, attachments, dynamic_flags, flag_access_tokens, osint_*, dossier `uploads/challenges/<id>/`.
 
-### 18.10 `PUT /admin/challenges/reorder`
+Réponse 200 : `{ "success": true, "message": "Challenge supprimé." }`.
 
-**Description** : Réordonne les challenges.
+### 19.10 PUT /admin/challenges/reorder
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
+Requête :
 
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-X-Admin-Key: MasterAdminKey2026!
-```
-
-**Payload** :
-```json
-{
-    "order": [
-        {"id": "chal-02", "order": 1},
-        {"id": "chal-01", "order": 2}
-    ]
-}
-```
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Ordre mis à jour."
-}
-```
-
-**Exemple curl** :
 ```bash
 curl -X PUT http://ctf.local/api/v1/admin/challenges/reorder \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -H "X-Admin-Key: MasterAdminKey2026!" \
   -H "Content-Type: application/json" \
-  -d '{
-    "order": [
-        {"id": "chal-02", "order": 1},
-        {"id": "chal-01", "order": 2}
-    ]
-  }'
+  -d '{ "order": [{ "id": "chal-02", "order": 1 }, { "id": "chal-01", "order": 2 }] }'
 ```
 
----
+Réponse 200 : `{ "success": true, "message": "Ordre mis à jour." }`.
 
-### 18.11 `POST /admin/challenges/:id/force-unlock`
+### 19.11 POST /admin/challenges/:id/force-unlock
 
-**Description** : Débloque un challenge pour une équipe spécifique.
+Requête :
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
-
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-X-Admin-Key: MasterAdminKey2026!
-```
-
-**Payload** :
-```json
-{
-    "teamId": "team-01"
-}
-```
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Challenge débloqué pour l'équipe."
-}
-```
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/admin/challenges/chal-01/force-unlock \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -H "X-Admin-Key: MasterAdminKey2026!" \
   -H "Content-Type: application/json" \
-  -d '{
-    "teamId": "team-01"
-  }'
+  -d '{ "teamId": "team-01" }'
 ```
 
----
+Crée une soumission `__ADMIN_FORCE_UNLOCK__`, 0 point, non first blood.
 
-### 18.12 `POST /admin/challenges/:id/reset-solves`
+Réponse 200 : `{ "success": true, "message": "..." }`.
 
-**Description** : Réinitialise les solves d'un challenge.
+### 19.12 POST /admin/challenges/:id/reset-solves
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
+Requête :
 
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Solves réinitialisés."
-}
-```
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/admin/challenges/chal-01/reset-solves \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -H "X-Admin-Key: MasterAdminKey2026!"
 ```
 
----
+Supprime toutes submissions et challenge_starts du challenge.
 
-### 18.13 `GET /admin/challenges/:id/flags`
+Réponse 200 : `{ "success": true, "message": "Solves réinitialisés." }`.
 
-**Description** : Liste les flags dynamiques générés pour un challenge.
+### 19.13 GET /admin/challenges/:id/flags
 
-**Authentification** : Requise + rôle admin.
+Requête :
 
-**Headers** :
+```bash
+curl http://ctf.local/api/v1/admin/challenges/chal-01/flags \
+  -H "Authorization: Bearer eyJhbGciOi..."
 ```
-Authorization: Bearer eyJhbGciOi...
-```
 
-**Réponse 200** :
+Réponse 200 :
+
 ```json
 [
     {
@@ -4022,72 +2368,19 @@ Authorization: Bearer eyJhbGciOi...
         "teamName": "CyberHackers",
         "flagValue": "CTF{DYN_01_1_a3f8b2c1}",
         "generation": 1,
-        "generatedAt": "2026-10-16T18:00:00.000Z",
-        "expiresAt": "2026-10-16T19:00:00.000Z",
+        "generatedAt": "...",
+        "expiresAt": "...",
         "isActive": true
     }
 ]
 ```
 
-**Exemple curl** :
-```bash
-curl http://ctf.local/api/v1/admin/challenges/chal-01/flags \
-  -H "Authorization: Bearer eyJhbGciOi..."
-```
+`teamName` vaut `"Global"` pour les flags générés avec `generator: "global"`.
 
----
+### 19.14 POST /admin/challenges/:id/regenerate-flag
 
-### 18.14 `POST /admin/challenges/:id/regenerate-flag`
+Requête :
 
-**Description** : Régénère les flags dynamiques d'un challenge.
-
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
-
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-X-Admin-Key: MasterAdminKey2026!
-```
-
-**Payload** :
-```json
-{
-    "targetMode": "single",
-    "teamId": "team-01",
-    "applyMode": "live_update"
-}
-```
-
-**Modes** :
-- `targetMode: "all"` → toutes les équipes
-- `targetMode: "selected"` + `teamIds: [...]` → sélection
-- `targetMode: "single"` + `teamId: "..."` → équipe unique
-
-**Apply modes** :
-- `live_update` : flag régénéré sans notification
-- `restart_challenge` : notifie les équipes concernées
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "1 flag(s) régénéré(s).",
-    "regeneration": {
-        "challengeId": "chal-01",
-        "regeneratedCount": 1,
-        "results": [
-            {
-                "teamId": "team-01",
-                "flag": "CTF{DYN_01_1_x9y8z7w6}",
-                "success": true
-            }
-        ]
-    }
-}
-```
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/admin/challenges/chal-01/regenerate-flag \
   -H "Authorization: Bearer eyJhbGciOi..." \
@@ -4100,299 +2393,250 @@ curl -X POST http://ctf.local/api/v1/admin/challenges/chal-01/regenerate-flag \
   }'
 ```
 
----
+`targetMode` : `all`, `selected` (avec `teamIds`), `single` (avec `teamId`).
+`applyMode` : `live_update` ou `restart_challenge`.
 
-## 19. Administration — Sites fictifs & templates
+Réponse 200 :
 
-### 19.1 Templates de sites
-
-#### 19.1.1 `GET /admin/site-templates`
-
-**Description** : Liste tous les templates de sites.
-
-**Authentification** : Requise + rôle admin.
-
-**Réponse 200** :
 ```json
-[
-    {
-        "id": "tpl-login",
-        "name": "Page de connexion",
-        "description": "Formulaire de connexion classique",
-        "category": "authentication",
-        "isSystem": true,
-        "variablesSchema": {
-            "title": {"type": "string", "default": "Connexion", "label": "Titre"},
-            "form_action": {"type": "string", "default": "/login", "label": "Action du formulaire"},
-            "submit_text": {"type": "string", "default": "Se connecter", "label": "Texte du bouton"}
-        },
-        "createdAt": "2026-10-16T18:00:00.000Z"
+{
+    "success": true,
+    "message": "1 flag(s) régénéré(s).",
+    "regeneration": {
+        "challengeId": "chal-01",
+        "regeneratedCount": 1,
+        "results": [{ "teamId": "team-01", "flag": "CTF{...}", "success": true }]
     }
-]
+}
 ```
 
-**Exemple curl** :
+Erreur si `flagConfig.type !== "dynamic"`.
+
+### 19.15 PUT /admin/challenges/:id/osint
+
+Requête :
+
+```bash
+curl -X PUT http://ctf.local/api/v1/admin/challenges/chal-01/osint \
+  -H "Authorization: Bearer eyJhbGciOi..." \
+  -H "X-Admin-Key: MasterAdminKey2026!" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mode": "simulated",
+    "internetEnabled": false,
+    "verificationType": "question_answer",
+    "questions": [
+      {
+        "text": "Qui est le PDG ?",
+        "answers": ["Jean Dupont"],
+        "caseSensitive": false
+      }
+    ]
+  }'
+```
+
+Les questions existantes sont supprimées et recréées.
+
+Réponse 200 : `{ "success": true, "message": "Configuration OSINT mise à jour." }`.
+
+### 19.16 GET /admin/challenges/:id/osint/proofs
+
+Requête :
+
+```bash
+curl http://ctf.local/api/v1/admin/challenges/chal-01/osint/proofs \
+  -H "Authorization: Bearer eyJhbGciOi..."
+```
+
+Réponse 200 : tableau avec `id`, `challengeId`, `teamId`, `teamName`, `submitterUsername`, `fileName`, `filePath`, `mimeType`, `sizeBytes`, `description`, `status`, `adminReviewNote`, `reviewerUsername`, `reviewedAt`, `createdAt`.
+
+### 19.17 POST /admin/challenges/:id/osint/proofs/:proofId/review
+
+Requête :
+
+```bash
+curl -X POST http://ctf.local/api/v1/admin/challenges/chal-01/osint/proofs/proof-001/review \
+  -H "Authorization: Bearer eyJhbGciOi..." \
+  -H "X-Admin-Key: MasterAdminKey2026!" \
+  -H "Content-Type: application/json" \
+  -d '{ "status": "approved", "reviewNote": "Conforme" }'
+```
+
+Si `approved` : crée soumission `__OSINT_PROOF_APPROVED__:<proofId>` avec 100 points.
+
+Réponse 200 : `{ "success": true, "message": "Preuve approuvée." }`.
+
+---
+
+## 20. Administration — sites fictifs et templates
+
+### 20.1 GET /admin/site-templates
+
+Liste fusionnée filesystem + database. Filesystem prioritaire en cas de collision d'ID.
+
+Requête :
+
 ```bash
 curl http://ctf.local/api/v1/admin/site-templates \
   -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
----
+Réponse 200 :
 
-#### 19.1.2 `GET /admin/site-templates/:templateId`
-
-**Description** : Récupère un template complet.
-
-**Authentification** : Requise + rôle admin.
-
-**Réponse 200** :
 ```json
-{
-    "id": "tpl-login",
-    "name": "Page de connexion",
-    "description": "Formulaire de connexion classique",
-    "category": "authentication",
-    "htmlTemplate": "<!DOCTYPE html>...",
-    "cssTemplate": "body { ... }",
-    "jsTemplate": "console.log('hello');",
-    "variablesSchema": {...},
-    "isSystem": true
-}
+[
+    {
+        "id": "corp-login",
+        "name": "Corporate Login",
+        "description": "Portail de connexion employé",
+        "category": "corporate",
+        "version": "1.0.0",
+        "entryPoint": "index.html",
+        "variables": {
+            "company_name": { "type": "string", "default": "Acme Corp", "required": true }
+        },
+        "isSystem": true,
+        "source": "filesystem"
+    },
+    {
+        "id": "tpl-2AxHa3SM",
+        "name": "Landing Simple",
+        "category": "marketing",
+        "isSystem": false,
+        "source": "database",
+        "variablesSchema": { ... }
+    }
+]
 ```
 
-**Exemple curl** :
+`source` : `filesystem` ou `database`.
+
+### 20.2 GET /admin/site-templates/:templateId
+
+Requête :
+
 ```bash
-curl http://ctf.local/api/v1/admin/site-templates/tpl-login \
+curl http://ctf.local/api/v1/admin/site-templates/corp-login \
   -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
----
+Réponse 200 : pour filesystem, manifeste complet plus `entryContent`. Pour database, champs `htmlTemplate`, `cssTemplate`, `jsTemplate`, `variablesSchema`.
 
-#### 19.1.3 `POST /admin/site-templates`
+Erreur : `NOT_FOUND`.
 
-**Description** : Crée un template custom.
+### 20.3 POST /admin/site-templates
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
+Crée un template DB custom.
 
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-X-Admin-Key: MasterAdminKey2026!
-```
+Requête :
 
-**Payload** :
-```json
-{
-    "name": "Login Page Custom",
-    "description": "Variante personnalisée",
-    "category": "authentication",
-    "htmlTemplate": "<!DOCTYPE html>...",
-    "cssTemplate": "body { ... }",
-    "jsTemplate": "console.log('hello');",
-    "variablesSchema": {
-        "title": {"type": "string", "default": "Login"}
-    }
-}
-```
-
-**Réponse 201** :
-```json
-{
-    "success": true,
-    "message": "Template créé.",
-    "template": {
-        "id": "tpl-custom-01",
-        "name": "Login Page Custom",
-        "category": "authentication"
-    }
-}
-```
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/admin/site-templates \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -H "X-Admin-Key: MasterAdminKey2026!" \
   -H "Content-Type: application/json" \
   -d '{
-    "name": "Login Page Custom",
+    "name": "Landing Simple",
+    "description": "Landing basique",
+    "category": "marketing",
     "htmlTemplate": "<!DOCTYPE html>...",
-    "category": "authentication"
+    "variablesSchema": {
+      "title": { "type": "string", "default": "Landing" }
+    }
   }'
 ```
 
----
+`htmlTemplate` requis. ID généré (`tpl-xxxxx`), `is_system: false`.
 
-#### 19.1.4 `PUT /admin/site-templates/:templateId`
+Réponse 201 : `{ "success": true, "template": { ... }, "source": "database" }`.
 
-**Description** : Met à jour un template custom.
+### 20.4 PUT /admin/site-templates/:templateId
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
+Requête :
 
-**🔒 Sécurité** : Les templates système (`isSystem: true`) ne peuvent pas être modifiés.
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Template mis à jour.",
-    "template": {
-        "id": "tpl-custom-01",
-        "name": "Login Page Custom v2"
-    }
-}
-```
-
-**Exemple curl** :
 ```bash
-curl -X PUT http://ctf.local/api/v1/admin/site-templates/tpl-custom-01 \
+curl -X PUT http://ctf.local/api/v1/admin/site-templates/tpl-2AxHa3SM \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -H "X-Admin-Key: MasterAdminKey2026!" \
   -H "Content-Type: application/json" \
-  -d '{
-    "name": "Login Page Custom v2"
-  }'
+  -d '{ "name": "Landing Simple v2" }'
 ```
 
----
+Refus si filesystem ou `is_system: true`.
 
-#### 19.1.5 `DELETE /admin/site-templates/:templateId`
+Réponse 200 : `{ "success": true, "template": { ... } }`.
 
-**Description** : Supprime un template custom.
+Erreurs : `VALIDATION_ERROR` (filesystem en lecture seule, ou système non modifiable).
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
+### 20.5 DELETE /admin/site-templates/:templateId
 
-**🔒 Sécurité** : Les templates système ne peuvent pas être supprimés. Un template utilisé par des sites ne peut pas être supprimé.
+Requête :
 
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Template supprimé."
-}
-```
-
-**Exemple curl** :
 ```bash
-curl -X DELETE http://ctf.local/api/v1/admin/site-templates/tpl-custom-01 \
+curl -X DELETE http://ctf.local/api/v1/admin/site-templates/tpl-2AxHa3SM \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -H "X-Admin-Key: MasterAdminKey2026!"
 ```
 
----
+Refus si filesystem, système, ou utilisé par des sites.
 
-### 19.2 Sites
+Réponse 200 : `{ "success": true }`.
 
-#### 19.2.1 `GET /admin/sites`
+Erreurs : `VALIDATION_ERROR` avec messages explicites.
 
-**Description** : Liste tous les sites.
+### 20.6 GET /admin/sites
 
-**Authentification** : Requise + rôle admin.
+Requête :
 
-**Réponse 200** :
+```bash
+curl http://ctf.local/api/v1/admin/sites \
+  -H "Authorization: Bearer eyJhbGciOi..."
+```
+
+Réponse 200 :
+
 ```json
 [
     {
         "id": "site-01",
         "name": "Portail RH",
         "mode": "config",
-        "templateName": "Page de connexion",
         "entryPoint": "index.html",
+        "templateId": "corp-login",
+        "templateName": "Corporate Login",
+        "templateMissing": false,
+        "filesCount": 0,
         "deployments": [
-            {"networkId": "net-binome-01", "domain": "rh.lab", "deployed": true},
-            {"networkId": "net-binome-02", "domain": "rh.lab", "deployed": true}
+            {
+                "id": "deploy-001",
+                "networkId": "net-binome-01",
+                "domain": "rh.lab",
+                "deployed": true,
+                "deployedAt": "..."
+            }
         ],
-        "createdAt": "2026-10-16T18:00:00.000Z"
+        "createdAt": "..."
     }
 ]
 ```
 
-**Exemple curl** :
-```bash
-curl http://ctf.local/api/v1/admin/sites \
-  -H "Authorization: Bearer eyJhbGciOi..."
-```
+`templateMissing: true` si le template filesystem référencé n'existe plus.
 
----
+### 20.7 GET /admin/sites/:siteId
 
-#### 19.2.2 `GET /admin/sites/:siteId`
+Requête :
 
-**Description** : Récupère les détails d'un site.
-
-**Authentification** : Requise + rôle admin.
-
-**Réponse 200** :
-```json
-{
-    "id": "site-01",
-    "name": "Portail RH",
-    "mode": "config",
-    "templateId": "tpl-login",
-    "templateName": "Page de connexion",
-    "entryPoint": "index.html",
-    "deployments": [...],
-    "filesCount": 0,
-    "config": {
-        "title": "Portail RH - Connexion",
-        "metaDescription": "Accès employé",
-        "variables": {
-            "form_action": "/login",
-            "submit_text": "Accéder"
-        },
-        "robotsTxt": "User-agent: *\nDisallow: /admin/",
-        "extraJson": {"users": ["admin", "guest"]},
-        "readmeMd": "# Documentation\n..."
-    },
-    "createdAt": "2026-10-16T18:00:00.000Z"
-}
-```
-
-**Exemple curl** :
 ```bash
 curl http://ctf.local/api/v1/admin/sites/site-01 \
   -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
----
+Réponse 200 : détail complet avec `config` (title, metaDescription, bodyContent, customCss, customJs, customHead, robotsTxt, readmeMd, variables), `files`, `deployments`, `template`.
 
-#### 19.2.3 `POST /admin/sites`
+### 20.8 POST /admin/sites
 
-**Description** : Crée un nouveau site.
+Requête (mode config) :
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
-
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-X-Admin-Key: MasterAdminKey2026!
-```
-
-**Payload** :
-```json
-{
-    "name": "Portail RH",
-    "mode": "config",
-    "templateId": "tpl-login",
-    "entryPoint": "index.html"
-}
-```
-
-**Réponse 201** :
-```json
-{
-    "success": true,
-    "message": "Site créé.",
-    "site": {
-        "id": "site-01",
-        "name": "Portail RH",
-        "mode": "config"
-    }
-}
-```
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/admin/sites \
   -H "Authorization: Bearer eyJhbGciOi..." \
@@ -4401,132 +2645,60 @@ curl -X POST http://ctf.local/api/v1/admin/sites \
   -d '{
     "name": "Portail RH",
     "mode": "config",
-    "templateId": "tpl-login"
+    "templateId": "corp-login",
+    "entryPoint": "index.html"
   }'
 ```
 
----
+Requête (mode upload) : idem, sans `templateId`.
 
-#### 19.2.4 `PUT /admin/sites/:siteId`
+Le template filesystem doit exister si `mode = "config"`. Dossier `uploads/sites/<siteId>/` créé uniquement pour mode upload.
 
-**Description** : Met à jour un site.
+Réponse 201 : `{ "success": true, "site": { ... } }`.
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
+Erreurs : `VALIDATION_ERROR`.
 
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-X-Admin-Key: MasterAdminKey2026!
-```
+### 20.9 PUT /admin/sites/:siteId
 
-**Payload (mode config)** :
-```json
-{
-    "name": "Portail RH v2",
-    "config": {
-        "title": "Portail RH - Connexion",
-        "metaDescription": "Accès employé",
-        "variables": {
-            "form_action": "/login",
-            "submit_text": "Accéder"
-        },
-        "robotsTxt": "User-agent: *\nDisallow: /admin/",
-        "extraJson": {"users": ["admin", "guest"]},
-        "readmeMd": "# Documentation\n..."
-    }
-}
-```
+Requête :
 
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Site mis à jour.",
-    "site": {
-        "id": "site-01",
-        "name": "Portail RH v2"
-    }
-}
-```
-
-**Exemple curl** :
 ```bash
 curl -X PUT http://ctf.local/api/v1/admin/sites/site-01 \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -H "X-Admin-Key: MasterAdminKey2026!" \
   -H "Content-Type: application/json" \
   -d '{
-    "name": "Portail RH v2"
+    "name": "Portail RH v2",
+    "config": {
+      "variables": { "company_name": "BetaCorp", "tagline": "Portail Beta" }
+    }
   }'
 ```
 
----
+Champs : `name`, `entryPoint`, `templateId`, `config` (title, metaDescription, customHead, bodyContent, customCss, customJs, robotsTxt, readmeMd, extraJson, variables).
 
-#### 19.2.5 `DELETE /admin/sites/:siteId`
+`variables` surcharge les valeurs par défaut du manifeste.
 
-**Description** : Supprime un site.
+Réponse 200 : `{ "success": true, "site": { ... } }`.
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
+### 20.10 DELETE /admin/sites/:siteId
 
-**🔒 Sécurité** : Le site doit être undéployé avant suppression.
+Requête :
 
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Site supprimé."
-}
-```
-
-**Exemple curl** :
 ```bash
 curl -X DELETE http://ctf.local/api/v1/admin/sites/site-01 \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -H "X-Admin-Key: MasterAdminKey2026!"
 ```
 
----
+Suppression cascade : deployments, files, config, flag_access_tokens, site, dossier `uploads/sites/<siteId>/`.
 
-#### 19.2.6 `POST /admin/sites/:siteId/upload`
+Réponse 200 : `{ "success": true }`.
 
-**Description** : Upload une archive ZIP (mode upload uniquement).
+### 20.11 POST /admin/sites/:siteId/upload
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
+Requête :
 
-**Headers** :
-```
-Content-Type: multipart/form-data
-Authorization: Bearer eyJhbGciOi...
-X-Admin-Key: MasterAdminKey2026!
-```
-
-**Payload (multipart)** :
-- `archive` (requis) : fichier ZIP, max 50 MB
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Archive décompressée avec succès.",
-    "upload": {
-        "filesCount": 15,
-        "files": [
-            {
-                "id": "file-01",
-                "path": "/index.html",
-                "mimeType": "text/html",
-                "sizeBytes": 2048
-            }
-        ],
-        "hasEntryPoint": true
-    }
-}
-```
-
-**🔒 Protection Zip Slip** : Validation stricte des chemins (voir section 2.2.6).
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/admin/sites/site-01/upload \
   -H "Authorization: Bearer eyJhbGciOi..." \
@@ -4534,39 +2706,16 @@ curl -X POST http://ctf.local/api/v1/admin/sites/site-01/upload \
   -F "archive=@site.zip"
 ```
 
----
+Multipart : `archive` requis, max 50 MB. Mode upload uniquement.
 
-#### 19.2.7 `POST /admin/sites/:siteId/files`
+Réponse 200 : `{ "success": true, "filesCount": 15 }`.
 
-**Description** : Upload un fichier unique (mode upload).
+Erreurs : `VALIDATION_ERROR` (mode), `FILE_TOO_LARGE`, `ZIP_SLIP_DETECTED`.
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
+### 20.12 POST /admin/sites/:siteId/files
 
-**Headers** :
-```
-Content-Type: multipart/form-data
-Authorization: Bearer eyJhbGciOi...
-X-Admin-Key: MasterAdminKey2026!
-```
+Requête :
 
-**Payload (multipart)** :
-- `file` (requis) : fichier, max 10 MB
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Fichier ajouté.",
-    "file": {
-        "id": "file-02",
-        "path": "/style.css",
-        "mimeType": "text/css",
-        "sizeBytes": 1024
-    }
-}
-```
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/admin/sites/site-01/files \
   -H "Authorization: Bearer eyJhbGciOi..." \
@@ -4574,180 +2723,91 @@ curl -X POST http://ctf.local/api/v1/admin/sites/site-01/files \
   -F "file=@style.css"
 ```
 
----
+Multipart, `file` requis, max 10 MB.
 
-#### 19.2.8 `DELETE /admin/sites/:siteId/files/:fileId`
+Réponse 201 : `{ "success": true, "file": { ... } }`.
 
-**Description** : Supprime un fichier d'un site.
+### 20.13 DELETE /admin/sites/:siteId/files/:fileId
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
+Requête :
 
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Fichier supprimé."
-}
-```
-
-**Exemple curl** :
 ```bash
 curl -X DELETE http://ctf.local/api/v1/admin/sites/site-01/files/file-01 \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -H "X-Admin-Key: MasterAdminKey2026!"
 ```
 
----
+Réponse 200 : `{ "success": true }`.
 
-#### 19.2.9 `POST /admin/sites/:siteId/deploy`
+### 20.14 POST /admin/sites/:siteId/deploy
 
-**Description** : Déploie un site sur un ou plusieurs réseaux.
+Requête :
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
-
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-X-Admin-Key: MasterAdminKey2026!
-```
-
-**Payload** :
-```json
-{
-    "networkIds": ["all"],
-    "domain": "rh.lab",
-    "configOverride": {
-        "challengeId": "chal-01"
-    },
-    "applyMode": "live_update"
-}
-```
-
-**Modes** :
-- `networkIds: ["all"]` → déploiement sur tous les réseaux
-- `networkIds: ["net-binome-01", "net-binome-02"]` → réseaux spécifiques
-- `applyMode: "live_update"` → pas de notification
-- `applyMode: "restart_challenge"` → notifie les équipes
-
-**🔒 Limites** : 20 sites max par réseau, 100 fichiers max par site.
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Déploiement terminé.",
-    "deployment": {
-        "siteId": "site-01",
-        "results": [
-            {
-                "networkId": "net-binome-01",
-                "success": true,
-                "domain": "rh.lab",
-                "deployedAt": "2026-10-16T18:30:00.000Z"
-            }
-        ]
-    }
-}
-```
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/admin/sites/site-01/deploy \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -H "X-Admin-Key: MasterAdminKey2026!" \
   -H "Content-Type: application/json" \
   -d '{
-    "networkIds": ["all"],
-    "domain": "rh.lab",
-    "configOverride": {"challengeId": "chal-01"},
-    "applyMode": "live_update"
+    "networkIds": ["net-binome-01", "net-binome-02"],
+    "domains": ["rh.lab", "rh2.lab"]
   }'
 ```
 
----
+`domains` optionnel, dérivé du nom du site si absent. Un domaine ne peut être utilisé que par un site déployé à la fois.
 
-#### 19.2.10 `POST /admin/sites/:siteId/undeploy`
+Réponse 200 : `{ "success": true, "site": { ... } }`.
 
-**Description** : Retire un site d'un ou plusieurs réseaux.
+Erreurs : `VALIDATION_ERROR` (domaine invalide ou déjà pris).
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
+### 20.15 POST /admin/sites/:siteId/undeploy
 
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-X-Admin-Key: MasterAdminKey2026!
-```
+Requête :
 
-**Payload** :
-```json
-{
-    "networkIds": ["net-binome-01"]
-}
-```
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Retrait terminé.",
-    "deployment": {
-        "siteId": "site-01",
-        "results": [
-            {
-                "networkId": "net-binome-01",
-                "success": true
-            }
-        ]
-    }
-}
-```
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/admin/sites/site-01/undeploy \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -H "X-Admin-Key: MasterAdminKey2026!" \
   -H "Content-Type: application/json" \
-  -d '{
-    "networkIds": ["net-binome-01"]
-  }'
+  -d '{ "networkIds": ["net-binome-01"] }'
 ```
 
----
+Si `networkIds` absent, retire tous les déploiements du site.
 
-#### 19.2.11 `GET /admin/sites/:siteId/preview`
+Réponse 200 : `{ "success": true }`.
 
-**Description** : Prévisualise le HTML rendu d'un site.
+### 20.16 GET /admin/sites/:siteId/preview
 
-**Authentification** : Requise + rôle admin.
+Requête :
 
-**Réponse** : HTML rendu (Content-Type: text/html)
-
-**Exemple curl** :
 ```bash
 curl http://ctf.local/api/v1/admin/sites/site-01/preview \
   -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
+Mode config : variables du site fusionnées avec valeurs par défaut du manifeste. Mode upload : `index.html` statique.
+
+Réponse : `text/html`.
+
+Erreur : `NOT_FOUND`.
+
 ---
 
-## 20. Administration — Utilisateurs & Équipes
+## 21. Administration — utilisateurs et équipes
 
-### 20.1 `GET /admin/users`
+### 21.1 GET /admin/users
 
-**Description** : Liste tous les utilisateurs.
+Requête :
 
-**Authentification** : Requise + rôle admin.
+```bash
+curl "http://ctf.local/api/v1/admin/users?search=elysee&page=1&limit=50" \
+  -H "Authorization: Bearer eyJhbGciOi..."
+```
 
-**Query params** :
-- `search` (optionnel) : recherche par username/fullName/email
-- `role` (optionnel) : filtre par rôle (`user` ou `admin`)
-- `page` (optionnel) : numéro de page (défaut : 1)
-- `limit` (optionnel) : nombre d'éléments par page (défaut : 50, max : 100)
+Query params : `search`, `role` (`user` ou `admin`), `page`, `limit`.
 
-**Réponse 200** :
+Réponse 200 :
+
 ```json
 {
     "total": 42,
@@ -4762,132 +2822,60 @@ curl http://ctf.local/api/v1/admin/sites/site-01/preview \
             "role": "user",
             "teamId": "team-01",
             "teamName": "CyberHackers",
-            "createdAt": "2026-10-16T18:00:00.000Z",
-            "lastLogin": "2026-10-16T18:50:00.000Z",
+            "teamRole": "captain",
+            "createdAt": "...",
+            "lastLogin": "...",
             "isBanned": false
         }
     ]
 }
 ```
 
-**Exemple curl** :
+### 21.2 GET /admin/users/search/by-username/:username
+
+Requête :
+
 ```bash
-curl "http://ctf.local/api/v1/admin/users?search=elysee&page=1&limit=50" \
+curl http://ctf.local/api/v1/admin/users/search/by-username/jdoe \
   -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
----
+Réponse 200 : `{ "id": "u-101", "username": "jdoe", "fullName": "John Doe" }`.
 
-### 20.2 `POST /admin/users/:id/ban`
+Erreur : `NOT_FOUND`.
 
-**Description** : Bannit un utilisateur.
+### 21.3 POST /admin/users/:id/ban
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
+Requête :
 
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-X-Admin-Key: MasterAdminKey2026!
-```
-
-**Payload** :
-```json
-{
-    "reason": "Triche détectée"
-}
-```
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "user": {
-        "id": "u-101",
-        "username": "elysee_jjc",
-        "isBanned": true
-    }
-}
-```
-
-**Effets de bord** :
-- Tous les refresh tokens sont révoqués
-- Log de sécurité créé
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/admin/users/u-101/ban \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -H "X-Admin-Key: MasterAdminKey2026!" \
   -H "Content-Type: application/json" \
-  -d '{
-    "reason": "Triche détectée"
-  }'
+  -d '{ "reason": "Triche détectée" }'
 ```
 
----
+Effets : `is_banned = true`, révocation refresh tokens, log de sécurité.
 
-### 20.3 `POST /admin/users/:id/unban`
+Réponse 200 : `{ "success": true, "user": { "isBanned": true } }`.
 
-**Description** : Débannit un utilisateur.
+### 21.4 POST /admin/users/:id/unban
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
+Requête :
 
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "user": {
-        "id": "u-101",
-        "username": "elysee_jjc",
-        "isBanned": false
-    }
-}
-```
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/admin/users/u-101/unban \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -H "X-Admin-Key: MasterAdminKey2026!"
 ```
 
----
+Réponse 200 : `{ "success": true, "user": { "isBanned": false } }`.
 
-### 20.4 `POST /admin/users/:id/reset-password`
+### 21.5 POST /admin/users/:id/reset-password
 
-**Description** : Réinitialise le mot de passe d'un utilisateur.
+Requête :
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
-
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-X-Admin-Key: MasterAdminKey2026!
-```
-
-**Payload** :
-```json
-{
-    "newPassword": "TempPassword2026!",
-    "forceChangeOnLogin": true
-}
-```
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Mot de passe réinitialisé."
-}
-```
-
-**Effets de bord** :
-- Tous les refresh tokens sont révoqués
-- Log de sécurité créé
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/admin/users/u-101/reset-password \
   -H "Authorization: Bearer eyJhbGciOi..." \
@@ -4899,47 +2887,37 @@ curl -X POST http://ctf.local/api/v1/admin/users/u-101/reset-password \
   }'
 ```
 
----
+Effets : hash remplacé, `must_change_password` positionné, refresh tokens révoqués, log de sécurité.
 
-### 20.5 `POST /admin/users/:id/force-logout`
+Réponse 200 : `{ "success": true, "message": "Mot de passe réinitialisé." }`.
 
-**Description** : Force la déconnexion d'un utilisateur.
+Erreurs : `NOT_FOUND`, `AUTH_WEAK_PASSWORD`.
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
+### 21.6 POST /admin/users/:id/force-logout
 
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "revokedCount": 3
-}
-```
+Requête :
 
-**Effets de bord** :
-- Tous les refresh tokens sont révoqués
-- Log de sécurité créé
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/admin/users/u-101/force-logout \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -H "X-Admin-Key: MasterAdminKey2026!"
 ```
 
----
+Réponse 200 : `{ "success": true, "revokedCount": 3 }`.
 
-### 20.6 `GET /admin/teams`
+### 21.7 GET /admin/teams
 
-**Description** : Liste toutes les équipes.
+Requête :
 
-**Authentification** : Requise + rôle admin.
+```bash
+curl "http://ctf.local/api/v1/admin/teams?search=cyber&page=1&limit=50" \
+  -H "Authorization: Bearer eyJhbGciOi..."
+```
 
-**Query params** :
-- `search` (optionnel) : recherche par nom
-- `page` (optionnel) : numéro de page (défaut : 1)
-- `limit` (optionnel) : nombre d'éléments par page (défaut : 50, max : 100)
+Tri : `binome_number` asc, `dissolved_at` asc, `created_at` desc.
 
-**Réponse 200** :
+Réponse 200 :
+
 ```json
 {
     "total": 12,
@@ -4949,140 +2927,136 @@ curl -X POST http://ctf.local/api/v1/admin/users/u-101/force-logout \
         {
             "id": "team-01",
             "name": "CyberHackers",
+            "captainId": "u-101",
             "captainName": "elysee_jjc",
-            "membersCount": 3,
+            "membersCount": 2,
             "maxMembers": 4,
+            "binomeNumber": 1,
             "dissolvedAt": null,
-            "createdAt": "2026-10-16T18:10:00.000Z"
+            "createdAt": "..."
         }
     ]
 }
 ```
 
-**Exemple curl** :
+### 21.8 POST /admin/teams
+
+Crée une équipe avec capitaine existant.
+
+Requête :
+
 ```bash
-curl "http://ctf.local/api/v1/admin/teams?search=cyber&page=1&limit=50" \
-  -H "Authorization: Bearer eyJhbGciOi..."
+curl -X POST http://ctf.local/api/v1/admin/teams \
+  -H "Authorization: Bearer eyJhbGciOi..." \
+  -H "X-Admin-Key: MasterAdminKey2026!" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Binôme 01",
+    "captainUsername": "binome01",
+    "binomeNumber": 1
+  }'
 ```
 
----
+`binomeNumber` optionnel, unique si fourni.
 
-### 20.7 `DELETE /admin/teams/:id`
+Réponse 201 : `{ "success": true, "team": { "id": "...", "binomeNumber": 1 } }`.
 
-**Description** : Supprime une équipe.
+Erreurs : `NOT_FOUND` (capitaine), `VALIDATION_ERROR` (capitaine déjà en équipe ou binôme déjà assigné).
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
+### 21.9 PUT /admin/teams/:id/binome
 
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Équipe supprimée."
-}
+Requête :
+
+```bash
+curl -X PUT http://ctf.local/api/v1/admin/teams/team-01/binome \
+  -H "Authorization: Bearer eyJhbGciOi..." \
+  -H "X-Admin-Key: MasterAdminKey2026!" \
+  -H "Content-Type: application/json" \
+  -d '{ "binomeNumber": 2 }'
 ```
 
-**Effets de bord** :
-- Tous les membres sont libérés
-- Toutes les demandes/invitations pending → `expired`
-- Notifications envoyées aux membres
+Réponse 200 : `{ "success": true, "binomeNumber": 2 }`.
 
-**Exemple curl** :
+Erreur `VALIDATION_ERROR` si binôme déjà pris.
+
+### 21.10 DELETE /admin/teams/:id
+
+Requête :
+
 ```bash
 curl -X DELETE http://ctf.local/api/v1/admin/teams/team-01 \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -H "X-Admin-Key: MasterAdminKey2026!"
 ```
 
----
+Effets : `dissolved_at` mis à jour, `TeamMember` supprimés, demandes et invitations expirées, notifications aux membres.
 
-### 20.8 `POST /admin/teams/:id/force-member`
+Réponse 200 : `{ "success": true, "message": "Équipe supprimée." }`.
 
-**Description** : Ajoute de force un membre à une équipe.
+### 21.11 POST /admin/teams/:id/force-member
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
+Requête :
 
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-X-Admin-Key: MasterAdminKey2026!
-```
-
-**Payload** :
-```json
-{
-    "userId": "u-105"
-}
-```
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Membre ajouté de force."
-}
-```
-
-**Effets de bord** :
-- Si l'utilisateur est déjà dans une équipe, il est retiré de l'ancienne
-- Notification envoyée à l'utilisateur
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/admin/teams/team-01/force-member \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -H "X-Admin-Key: MasterAdminKey2026!" \
   -H "Content-Type: application/json" \
-  -d '{
-    "userId": "u-105"
-  }'
+  -d '{ "userId": "u-105" }'
 ```
+
+Si l'utilisateur est dans une autre équipe, retiré.
+
+Réponse 200 : `{ "success": true, "message": "Membre ajouté de force." }`.
+
+Erreurs : `NOT_FOUND`, `TEAM_FULL`.
 
 ---
 
-## 21. Administration — Réseau
+## 22. Administration — réseau
 
-### 21.1 `GET /admin/networks`
+### 22.1 GET /admin/networks
 
-**Description** : Liste tous les réseaux virtuels disponibles.
+Liste tous les réseaux configurés (1 à `CTF_MAX_BINOMES`).
 
-**Authentification** : Requise + rôle admin.
+Requête :
 
-**Réponse 200** :
+```bash
+curl http://ctf.local/api/v1/admin/networks \
+  -H "Authorization: Bearer eyJhbGciOi..."
+```
+
+Réponse 200 :
+
 ```json
 [
     {
         "id": "net-binome-01",
         "name": "Réseau Binôme 01",
         "description": "Réseau isolé pour le binôme 01",
+        "binomeNumber": 1,
+        "teamId": "team-01",
+        "teamName": "CyberHackers",
+        "assigned": true,
         "sitesCount": 2,
-        "maxSites": 20
-    },
-    {
-        "id": "net-binome-02",
-        "name": "Réseau Binôme 02",
-        "description": "Réseau isolé pour le binôme 02",
-        "sitesCount": 1,
         "maxSites": 20
     }
 ]
 ```
 
-**Exemple curl** :
+`assigned` : vrai si une équipe porte ce `binomeNumber`.
+
+### 22.2 GET /admin/network/map
+
+Requête :
+
 ```bash
-curl http://ctf.local/api/v1/admin/networks \
+curl http://ctf.local/api/v1/admin/network/map \
   -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
----
+Réponse 200 :
 
-### 21.2 `GET /admin/network/map`
-
-**Description** : Récupère la map réseau (ARP + DHCP leases).
-
-**Authentification** : Requise + rôle admin.
-
-**Réponse 200** :
 ```json
 [
     {
@@ -5093,84 +3067,40 @@ curl http://ctf.local/api/v1/admin/networks \
         "username": "elysee_jjc",
         "hostname": "jjc-laptop",
         "status": "active",
-        "lastSeen": "2026-10-16T18:50:00.000Z"
+        "lastSeen": "..."
     }
 ]
 ```
 
-**Exemple curl** :
+### 22.3 GET /admin/network/banned
+
+Requête :
+
 ```bash
-curl http://ctf.local/api/v1/admin/network/map \
+curl http://ctf.local/api/v1/admin/network/banned \
   -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
----
+Réponse 200 :
 
-### 21.3 `GET /admin/network/banned`
-
-**Description** : Liste les adresses MAC bannies.
-
-**Authentification** : Requise + rôle admin.
-
-**Réponse 200** :
 ```json
 [
     {
         "id": "ban-001",
         "mac": "AA:BB:CC:DD:EE:FF",
         "reason": "IP_SPOOFING_ATTEMPT",
-        "bannedAt": "2026-10-16T18:45:00.000Z",
+        "bannedAt": "...",
         "bannedBy": "admin"
     }
 ]
 ```
 
-**Exemple curl** :
-```bash
-curl http://ctf.local/api/v1/admin/network/banned \
-  -H "Authorization: Bearer eyJhbGciOi..."
-```
+### 22.4 POST /admin/network/ban
 
----
+Enregistrement DB uniquement. L'iptables est appliqué côté script `ban.sh`.
 
-### 21.4 `POST /admin/network/ban`
+Requête :
 
-**Description** : Bannit une adresse MAC.
-
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
-
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-X-Admin-Key: MasterAdminKey2026!
-```
-
-**Payload** :
-```json
-{
-    "macAddress": "AA:BB:CC:DD:EE:FF",
-    "reason": "IP_SPOOFING_ATTEMPT"
-}
-```
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "ban": {
-        "id": "ban-001",
-        "mac": "AA:BB:CC:DD:EE:FF",
-        "bannedAt": "2026-10-16T18:45:00.000Z"
-    }
-}
-```
-
-**Effets de bord** :
-- Règle iptables ajoutée
-- Log de sécurité créé
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/admin/network/ban \
   -H "Authorization: Bearer eyJhbGciOi..." \
@@ -5182,69 +3112,41 @@ curl -X POST http://ctf.local/api/v1/admin/network/ban \
   }'
 ```
 
----
+Réponse 200 : `{ "success": true, "ban": { "id": "...", "mac": "...", "bannedAt": "..." } }`.
 
-### 21.5 `POST /admin/network/unban`
+### 22.5 POST /admin/network/unban
 
-**Description** : Débannit une adresse MAC.
+Requête :
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
-
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-X-Admin-Key: MasterAdminKey2026!
-```
-
-**Payload** :
-```json
-{
-    "macAddress": "AA:BB:CC:DD:EE:FF"
-}
-```
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "MAC débannie."
-}
-```
-
-**Effets de bord** :
-- Règle iptables supprimée
-- Log de sécurité créé
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/admin/network/unban \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -H "X-Admin-Key: MasterAdminKey2026!" \
   -H "Content-Type: application/json" \
-  -d '{
-    "macAddress": "AA:BB:CC:DD:EE:FF"
-  }'
+  -d '{ "macAddress": "AA:BB:CC:DD:EE:FF" }'
 ```
+
+Réponse 200 : `{ "success": true, "message": "MAC débannie." }`.
+
+Erreur : `NOT_FOUND`.
 
 ---
 
-## 22. Administration — Sécurité & Audit
+## 23. Administration — sécurité et audit
 
-### 22.1 `GET /admin/security/logs`
+### 23.1 GET /admin/security/logs
 
-**Description** : Liste les logs de sécurité.
+Requête :
 
-**Authentification** : Requise + rôle admin.
+```bash
+curl "http://ctf.local/api/v1/admin/security/logs?severity=high&resolved=false&page=1&limit=50" \
+  -H "Authorization: Bearer eyJhbGciOi..."
+```
 
-**Query params** :
-- `severity` (optionnel) : filtre par sévérité (`low`, `medium`, `high`, `critical`)
-- `type` (optionnel) : filtre par type
-- `resolved` (optionnel) : filtre par état (`true` ou `false`)
-- `page` (optionnel) : numéro de page (défaut : 1)
-- `limit` (optionnel) : nombre d'éléments par page (défaut : 50, max : 100)
+Query params : `severity` (`low`, `medium`, `high`, `critical`), `type`, `resolved` (booléen), `page`, `limit`.
 
-**Réponse 200** :
+Réponse 200 :
+
 ```json
 {
     "total": 15,
@@ -5252,8 +3154,8 @@ curl -X POST http://ctf.local/api/v1/admin/network/unban \
     "limit": 50,
     "entries": [
         {
-            "id": "log-501",
-            "timestamp": "2026-10-16T18:42:10.000Z",
+            "id": "slog-501",
+            "timestamp": "...",
             "type": "IP_SPOOFING_ATTEMPT",
             "severity": "high",
             "teamId": "team-02",
@@ -5261,7 +3163,7 @@ curl -X POST http://ctf.local/api/v1/admin/network/unban \
             "username": null,
             "ip": "192.168.1.99",
             "mac": "AA:BB:CC:DD:EE:FF",
-            "message": "Soumission depuis une IP non associée au bail DHCP.",
+            "message": "...",
             "metadata": null,
             "resolved": false,
             "resolvedAt": null,
@@ -5271,50 +3173,30 @@ curl -X POST http://ctf.local/api/v1/admin/network/unban \
 }
 ```
 
-**Exemple curl** :
+### 23.2 POST /admin/security/logs/:id/resolve
+
+Requête :
+
 ```bash
-curl "http://ctf.local/api/v1/admin/security/logs?severity=high&resolved=false&page=1&limit=50" \
+curl -X POST http://ctf.local/api/v1/admin/security/logs/slog-501/resolve \
   -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
----
+Réponse 200 : `{ "success": true, "message": "Alerte de sécurité marquée comme résolue." }`.
 
-### 22.2 `POST /admin/security/logs/:id/resolve`
+### 23.3 GET /admin/security/audit
 
-**Description** : Marque un log de sécurité comme résolu.
+Requête :
 
-**Authentification** : Requise + rôle admin.
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "message": "Alerte de sécurité marquée comme résolue."
-}
-```
-
-**Exemple curl** :
 ```bash
-curl -X POST http://ctf.local/api/v1/admin/security/logs/log-501/resolve \
+curl "http://ctf.local/api/v1/admin/security/audit?action=CHALLENGE_PUBLISHED&page=1&limit=50" \
   -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
----
+Query params : `action`, `targetType`, `actorId`, `page`, `limit`.
 
-### 22.3 `GET /admin/security/audit`
+Réponse 200 :
 
-**Description** : Liste les logs d'audit des actions admin.
-
-**Authentification** : Requise + rôle admin.
-
-**Query params** :
-- `action` (optionnel) : filtre par action
-- `targetType` (optionnel) : filtre par type de cible
-- `actorId` (optionnel) : filtre par acteur
-- `page` (optionnel) : numéro de page (défaut : 1)
-- `limit` (optionnel) : nombre d'éléments par page (défaut : 50, max : 100)
-
-**Réponse 200** :
 ```json
 {
     "total": 342,
@@ -5323,37 +3205,33 @@ curl -X POST http://ctf.local/api/v1/admin/security/logs/log-501/resolve \
     "entries": [
         {
             "id": "aud-9001",
-            "timestamp": "2026-10-16T19:05:00.000Z",
+            "timestamp": "...",
             "actor": "admin",
             "action": "CHALLENGE_PUBLISHED",
             "targetType": "challenge",
             "targetId": "chal-01",
             "ip": "192.168.1.2",
-            "details": {
-                "previousStatus": "draft"
-            }
+            "details": { "previousStatus": "draft" }
         }
     ]
 }
 ```
 
-**Exemple curl** :
+---
+
+## 24. Administration — conteneurs
+
+### 24.1 GET /admin/containers
+
+Requête :
+
 ```bash
-curl "http://ctf.local/api/v1/admin/security/audit?action=CHALLENGE_PUBLISHED&page=1&limit=50" \
+curl http://ctf.local/api/v1/admin/containers \
   -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
----
+Réponse 200 :
 
-## 23. Administration — Conteneurs
-
-### 23.1 `GET /admin/containers`
-
-**Description** : Liste les conteneurs CTF.
-
-**Authentification** : Requise + rôle admin.
-
-**Réponse 200** :
 ```json
 [
     {
@@ -5368,72 +3246,41 @@ curl "http://ctf.local/api/v1/admin/security/audit?action=CHALLENGE_PUBLISHED&pa
 ]
 ```
 
-**Exemple curl** :
-```bash
-curl http://ctf.local/api/v1/admin/containers \
-  -H "Authorization: Bearer eyJhbGciOi..."
-```
+### 24.2 POST /admin/containers/reset-terminal
 
----
+Requête :
 
-### 23.2 `POST /admin/containers/reset-terminal`
-
-**Description** : Réinitialise le terminal d'une équipe.
-
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
-
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-X-Admin-Key: MasterAdminKey2026!
-```
-
-**Payload** :
-```json
-{
-    "teamId": "team-01"
-}
-```
-
-**Réponse 200** :
-```json
-{
-    "success": true,
-    "teamId": "team-01",
-    "containerName": "ctf-term-01"
-}
-```
-
-**Effets de bord** :
-- Conteneur redémarré
-- Log de sécurité créé
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/admin/containers/reset-terminal \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -H "X-Admin-Key: MasterAdminKey2026!" \
   -H "Content-Type: application/json" \
-  -d '{
-    "teamId": "team-01"
-  }'
+  -d '{ "teamId": "team-01" }'
 ```
+
+Réponse 200 : `{ "success": true, "teamId": "team-01", "containerName": "ctf-term-01" }`.
+
+Log de sécurité `TERMINAL_RESET` créé.
 
 ---
 
-## 24. Administration — Dashboard & Exports
+## 25. Administration — dashboard et exports
 
-### 24.1 `GET /admin/dashboard`
+### 25.1 GET /admin/dashboard
 
-**Description** : Récupère les statistiques du dashboard admin.
+Requête :
 
-**Authentification** : Requise + rôle admin.
+```bash
+curl http://ctf.local/api/v1/admin/dashboard \
+  -H "Authorization: Bearer eyJhbGciOi..."
+```
 
-**Réponse 200** :
+Réponse 200 :
+
 ```json
 {
     "ctfState": "running",
+    "platformName": "CTF-Lab",
     "uptimeSeconds": 7200,
     "counters": {
         "users": 42,
@@ -5444,107 +3291,58 @@ curl -X POST http://ctf.local/api/v1/admin/containers/reset-terminal \
         "correctSubmissions": 89,
         "pendingJoinRequests": 5
     },
-    "containers": {
-        "running": 12,
-        "stopped": 0
-    },
-    "security": {
-        "alertsLastHour": 2,
-        "bannedMacs": 1,
-        "bannedUsers": 0
-    },
+    "containers": { "running": 12, "stopped": 0 },
+    "security": { "alertsLastHour": 2, "bannedMacs": 1, "bannedUsers": 0 },
     "topTeams": [
-        {
-            "rank": 1,
-            "teamId": "team-01",
-            "teamName": "CyberHackers",
-            "points": 350
-        }
+        { "rank": 1, "teamId": "team-01", "teamName": "CyberHackers", "points": 350 }
     ]
 }
 ```
 
-**Exemple curl** :
-```bash
-curl http://ctf.local/api/v1/admin/dashboard \
-  -H "Authorization: Bearer eyJhbGciOi..."
-```
+### 25.2 GET /admin/export/scores.csv
 
----
+Requête :
 
-### 24.2 `GET /admin/export/scores.csv`
-
-**Description** : Exporte les scores en CSV.
-
-**Authentification** : Requise + rôle admin.
-
-**Réponse** : Fichier CSV brut
-
-**Headers** :
-```
-Content-Type: text/csv; charset=utf-8
-Content-Disposition: attachment; filename="scores.csv"
-```
-
-**Contenu CSV** :
-```csv
-rank,team_id,team_name,points,solved_count,last_solve
-1,team-01,CyberHackers,350,3,2026-10-16T18:40:00Z
-2,team-02,RootExploit,100,1,2026-10-16T18:20:00Z
-```
-
-**Exemple curl** :
 ```bash
 curl http://ctf.local/api/v1/admin/export/scores.csv \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -o scores.csv
 ```
 
----
+CSV : `rank,team_id,team_name,points,solved_count,last_solve`.
 
-### 24.3 `GET /admin/export/submissions.csv`
+### 25.3 GET /admin/export/submissions.csv
 
-**Description** : Exporte toutes les soumissions en CSV.
+Requête :
 
-**Authentification** : Requise + rôle admin.
-
-**Réponse** : Fichier CSV brut
-
-**Headers** :
-```
-Content-Type: text/csv; charset=utf-8
-Content-Disposition: attachment; filename="submissions.csv"
-```
-
-**Contenu CSV** :
-```csv
-id,team_id,team_name,challenge_id,challenge_title,user_id,username,flag_submitted,is_correct,points_earned,is_first_blood,created_at
-sub-9001,team-01,CyberHackers,chal-01,Portail RH,u-101,elysee_jjc,CTF{...},1,100,1,2026-10-16T18:35:00Z
-```
-
-**Exemple curl** :
 ```bash
 curl http://ctf.local/api/v1/admin/export/submissions.csv \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -o submissions.csv
 ```
 
+CSV : `id,team_id,team_name,challenge_id,challenge_title,user_id,username,flag_submitted,is_correct,points_earned,is_first_blood,created_at`.
+
 ---
 
-## 25. Messages système
+## 26. Messages système
 
-### 25.1 `GET /system/messages`
+### 26.1 GET /system/messages
 
-**Description** : Récupère les messages système actifs.
+Route publique, authentification optionnelle.
 
-**Authentification** : Optionnelle (route publique).
+Requête :
 
-**🔒 Filtrage automatique** par `targetAudience` :
-- `all` → visible par tous
-- `team:team-01` → visible uniquement par l'équipe `team-01`
-- `user:u-101` → visible uniquement par l'utilisateur `u-101`
+```bash
+curl http://ctf.local/api/v1/system/messages
+```
 
-**Réponse 200** :
+Filtrage par audience :
+- Anonyme : `all` uniquement
+- Authentifié : `all`, `team:<teamId>`, `user:<userId>`
+
+Réponse 200 :
+
 ```json
 {
     "success": true,
@@ -5553,114 +3351,433 @@ curl http://ctf.local/api/v1/admin/export/submissions.csv \
         {
             "id": "msg-001",
             "title": "Pause de Compétition",
-            "message": "Suspension à 20h00 pour maintenance réseau de 10 minutes.",
+            "message": "Suspension à 20h00.",
             "severity": "warning",
             "displayType": "banner",
             "isDismissible": false,
-            "createdAt": "2026-10-16T18:55:00.000Z"
-        },
-        {
-            "id": "msg-002",
-            "title": "Nouvelle Épreuve Disponible!",
-            "message": "Le Challenge #5 vient d'être débloqué.",
-            "severity": "info",
-            "displayType": "toast",
-            "isDismissible": true,
-            "createdAt": "2026-10-16T19:00:00.000Z"
+            "targetAudience": "all",
+            "createdAt": "..."
         }
     ]
 }
 ```
 
-**Exemple curl** :
-```bash
-curl http://ctf.local/api/v1/system/messages
-```
+### 26.2 GET /admin/system/messages
 
----
+Requête :
 
-### 25.2 `GET /admin/system/messages`
-
-**Description** : Liste tous les messages système (admin).
-
-**Authentification** : Requise + rôle admin.
-
-**Réponse 200** :
-```json
-[
-    {
-        "id": "msg-001",
-        "title": "Pause de Compétition",
-        "message": "Suspension à 20h00...",
-        "severity": "warning",
-        "displayType": "banner",
-        "isDismissible": false,
-        "targetAudience": "all",
-        "createdBy": "admin",
-        "createdAt": "2026-10-16T18:55:00.000Z"
-    }
-]
-```
-
-**Exemple curl** :
 ```bash
 curl http://ctf.local/api/v1/admin/system/messages \
   -H "Authorization: Bearer eyJhbGciOi..."
 ```
 
----
+Réponse 200 : liste complète avec `creatorUsername`.
 
-### 25.3 `POST /admin/system/messages`
+### 26.3 POST /admin/system/messages
 
-**Description** : Crée un message système.
+Requête :
 
-**Authentification** : Requise + rôle admin OU `X-Admin-Key`.
-
-**Headers** :
-```
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOi...
-X-Admin-Key: MasterAdminKey2026!
-```
-
-**Payload** :
-```json
-{
-    "title": "Annonce Importante",
-    "message": "Un indice gratuit a été ajouté sur 'Portail RH'.",
-    "severity": "info",
-    "displayType": "toast",
-    "isDismissible": true,
-    "targetAudience": "all"
-}
-```
-
-**Valeurs de `targetAudience`** :
-- `"all"` → tous les utilisateurs
-- `"team:team-01"` → équipe spécifique
-- `"user:u-101"` → utilisateur spécifique
-
-**Réponse 201** :
-```json
-{
-    "success": true,
-    "message": "Message système créé et diffusé.",
-    "systemMessage": {
-        "id": "msg-003",
-        "title": "Annonce Importante",
-        "createdAt": "2026-10-16T19:05:00.000Z"
-    }
-}
-```
-
-**Exemple curl** :
 ```bash
 curl -X POST http://ctf.local/api/v1/admin/system/messages \
   -H "Authorization: Bearer eyJhbGciOi..." \
   -H "X-Admin-Key: MasterAdminKey2026!" \
   -H "Content-Type: application/json" \
   -d '{
-    "title": "Annonce Importante",
-    "message": "Un indice gratuit a été ajouté sur '\''Portail RH'\''."
-
+    "title": "Annonce",
+    "message": "Contenu",
+    "severity": "info",
+    "displayType": "toast",
+    "isDismissible": true,
+    "targetAudience": "all"
+  }'
 ```
+
+`severity` : `info`, `warning`, `error`, `success`.
+`displayType` : `toast`, `banner`, `modal`.
+`targetAudience` : `all`, `team:<teamId>`, `user:<userId>`.
+
+Réponse 201 : `{ "success": true, "systemMessage": { ... } }`.
+
+### 26.4 DELETE /admin/system/messages/:id
+
+Requête :
+
+```bash
+curl -X DELETE http://ctf.local/api/v1/admin/system/messages/msg-001 \
+  -H "Authorization: Bearer eyJhbGciOi..." \
+  -H "X-Admin-Key: MasterAdminKey2026!"
+```
+
+Réponse 200 : `{ "success": true, "message": "Message supprimé." }`.
+
+Erreur : `NOT_FOUND`.
+
+---
+
+## 27. Santé et statut
+
+### 27.1 GET /api/v1/health
+
+Route montée dans `server.js`. Publique.
+
+Requête :
+
+```bash
+curl http://ctf.local/api/v1/health
+```
+
+Réponse 200 :
+
+```json
+{
+    "status": "operational",
+    "platformName": "CTF-Lab",
+    "ctfState": "paused",
+    "uptime": 3600,
+    "timestamp": "...",
+    "services": {
+        "database": "up",
+        "redis": "up",
+        "docker": "unknown",
+        "websocket": "unknown",
+        "scoreboard": "unknown"
+    }
+}
+```
+
+### 27.2 GET /system/health
+
+Alternative, montée dans `routes/system.js`. Publique.
+
+Requête :
+
+```bash
+curl http://ctf.local/api/v1/system/health
+```
+
+Réponse 200 si `operational`, 503 sinon. Structure identique.
+
+---
+
+## 28. Modèle de données
+
+Tables Sequelize dans `models/` :
+
+| Table | Rôle | Points clés |
+|-------|------|-------------|
+| `users` | Comptes | `role`, `is_banned`, `must_change_password`, `last_login_at` |
+| `refresh_tokens` | Sessions | `token_hash`, `family_id`, `replaced_by`, `revoked` |
+| `teams` | Équipes | `captain_id`, `binome_number` nullable unique, `max_members`, `join_code`, `dissolved_at` |
+| `team_members` | Association | `role`, unique sur `user_id` |
+| `join_requests` | Demandes | `status`, `expires_at` |
+| `invitations` | Invitations | `status`, `expires_at` |
+| `team_activity` | Journal | `type`, `message`, `metadata_json` |
+| `challenges` | Challenges | `flag_config_json`, `team_constraints_json`, `prerequisites_json`, `target_config_json`, `file_submission_required` |
+| `challenge_hints` | Indices | `index_order` unique par challenge |
+| `challenge_attachments` | Pièces jointes | `file_path`, `sha256` |
+| `challenge_starts` | Démarrages | `team_snapshot_json`, `composition_locked`, unique par (challenge, team) |
+| `challenge_submissions` | Rendus fichier | unique par (challenge, team) |
+| `submissions` | Soumissions flags | `is_correct`, `points_earned`, `is_first_blood` |
+| `hint_unlocks` | Indices débloqués | unique par (hint, team) |
+| `dynamic_flags` | Flags dynamiques | `flag_value`, `generation`, `is_active` |
+| `flag_access_tokens` | Tokens flag | `token` unique, `used`, `revoked`, `expires_at`, `site_id` nullable |
+| `notifications` | Notifications | `type`, `severity`, `is_read`, `payload_json` |
+| `system_messages` | Messages | `severity`, `display_type`, `target_audience` |
+| `security_logs` | Logs sécurité | `type`, `severity`, `resolved` |
+| `audit_logs` | Audit admin | `actor_id`, `action`, `target_type`, `target_id` |
+| `banned_macs` | MAC bannies | `mac_address` unique |
+| `settings` | Paramètres | `key` primary, `value` string |
+| `sites` | Sites | `mode`, `template_id` (texte libre sans FK), `entry_point` |
+| `site_configs` | Config site config | `title`, `body_content`, `variables_json` |
+| `site_files` | Fichiers site upload | `path`, `content` (BLOB), `sha256` |
+| `site_deployments` | Déploiements | `network_id`, `domain`, `deployed`, unique par (site, network) |
+| `site_templates` | Templates DB custom | `html_template`, `is_system: false` |
+| `osint_configs` | Config OSINT | `mode`, `internet_enabled`, `verification_type` |
+| `osint_questions` | Questions OSINT | `order_index`, `answers` JSON |
+| `osint_proof_submissions` | Preuves | `status` : `pending`, `approved`, `rejected` |
+| `admin_modifications` | Journal admin | `action_type`, `target_type`, `apply_mode` |
+
+Champs JSON stockés en TEXT avec getter/setter automatiques : `flag_config_json`, `team_constraints_json`, `prerequisites_json`, `target_config_json`, `payload_json`, `metadata_json`, `details_json`, `team_snapshot_json`, `variables_json`, `extra_json`, `answers`.
+
+---
+
+## 29. Système de templates filesystem
+
+### 29.1 Structure
+
+Chaque template est un dossier dans `backend/templates/<template-id>/` :
+
+- `template.config.json` (obligatoire)
+- `index.html` ou autre point d'entrée déclaré
+- Assets éventuels
+
+### 29.2 Manifeste template.config.json
+
+```json
+{
+  "name": "Corporate Login",
+  "description": "Portail de connexion employé",
+  "category": "corporate",
+  "version": "1.0.0",
+  "entryPoint": "index.html",
+  "variables": {
+    "company_name": {
+      "type": "string",
+      "label": "Nom de l'entreprise",
+      "default": "Acme Corp",
+      "required": true
+    },
+    "employees_html": {
+      "type": "html",
+      "default": "<div>Liste...</div>"
+    }
+  }
+}
+```
+
+Types : `string`, `number`, `boolean`, `html`, `enum` (avec tableau `options` non vide).
+
+### 29.3 Substitution
+
+- `{{variable}}` : substitué puis échappé HTML
+- `{{{variable}}}` : substitué brut (HTML direct)
+
+Variable absente côté site : valeur `default` utilisée. Si `default` absent, chaîne vide.
+
+Fichiers binaires copiés verbatim. Fichiers texte traités : MIME `text/*`, `application/json`, `application/javascript`, `application/xml`, `image/svg+xml`.
+
+### 29.4 Fusion variables
+
+Ordre :
+1. Valeurs `default` du manifeste
+2. Surcharges `SiteConfig.variables_json`
+
+Aucune matérialisation disque. Rendu à la volée.
+
+### 29.5 Rendu mode config
+
+1. Résolution chemin vers fichier template (fallback SPA vers `entryPoint`)
+2. Lecture fichier
+3. Fusion variables
+4. Substitution
+5. Retour avec MIME approprié
+
+Mode upload : fichiers servis statiquement depuis `uploads/sites/<siteId>/`.
+
+### 29.6 Multi-instances
+
+Un template peut servir N sites. Chaque site stocke ses surcharges en DB. Le template source sur disque n'est jamais modifié par les éditions de sites.
+
+---
+
+## 30. Variables d'environnement
+
+Fichier `backend/.env` :
+
+| Variable | Défaut | Description |
+|----------|--------|-------------|
+| `PORT` | `3000` | Port HTTP |
+| `HOST` | `0.0.0.0` | Interface écoute |
+| `NODE_ENV` | `development` | Environnement |
+| `DB_PATH` | `./data/ctf.db` | SQLite |
+| `REDIS_URL` | `redis://localhost:6379` | Redis |
+| `JWT_ACCESS_SECRET` | `dev_access_secret` | Secret JWT access |
+| `JWT_REFRESH_SECRET` | `dev_refresh_secret` | Secret JWT refresh |
+| `JWT_ACCESS_EXPIRES_IN` | `15m` | Durée access |
+| `JWT_REFRESH_EXPIRES_IN` | `7d` | Durée refresh |
+| `BCRYPT_ROUNDS` | `12` | Rounds bcrypt |
+| `UPLOAD_MAX_SIZE_MB` | `50` | Taille max upload |
+| `UPLOAD_DIR` | `./uploads` | Dossier uploads |
+| `LOG_LEVEL` | `info` | Niveau logs |
+| `LOG_DIR` | `./logs` | Dossier logs |
+| `CTF_DEFAULT_STATE` | `paused` | État CTF initial |
+| `CTF_DEFAULT_MAX_MEMBERS_PER_TEAM` | `4` | Membres max |
+| `CTF_DEFAULT_RATE_LIMIT_SECONDS` | `15` | Rate limit soumissions |
+| `ADMIN_USERNAME` | `admin` | Admin initial |
+| `ADMIN_PASSWORD` | `Admin123!` | Mot de passe admin |
+| `ADMIN_EMAIL` | `admin@ctf.local` | Email admin |
+| `ADMIN_MASTER_KEY` | `MasterAdminKey2026!` | Clé X-Admin-Key |
+
+Variables réseau (scripts shell) :
+
+| Variable | Défaut | Description |
+|----------|--------|-------------|
+| `CTF_NET_INTERFACE` | `wlan0` | Interface réseau labo |
+| `CTF_SERVER_IP` | `192.168.1.100` | IP serveur |
+| `CTF_DHCP_RANGE_START` | `192.168.1.10` | Début plage DHCP |
+| `CTF_DHCP_RANGE_END` | `192.168.1.200` | Fin plage DHCP |
+| `CTF_NETMASK` | `255.255.255.0` | Masque |
+| `CTF_DOMAIN` | `ctf.local` | Domaine principal |
+| `CTF_MAX_BINOMES` | `15` | Nombre max binômes |
+| `CTF_BINOME_PREFIX` | `binome` | Préfixe binômes |
+| `CTF_BACKEND_PORT` | `3000` | Port backend |
+| `CTF_TTYD_BASE_PORT` | `7680` | Port base terminaux |
+| `CTF_DOCKER_SUBNET_PREFIX` | `10.0` | Préfixe sous-réseaux |
+| `CTF_DOCKER_SUBNET_MASK` | `28` | Masque sous-réseaux |
+
+---
+
+## 31. Annexe — index complet des routes
+
+### Authentification et profils
+- `POST /auth/register`
+- `POST /auth/login`
+- `POST /auth/refresh`
+- `POST /auth/logout`
+- `GET /users/me`
+- `PUT /users/me`
+- `PUT /users/me/password`
+- `DELETE /users/me`
+- `GET /users/me/submissions`
+- `GET /users/me/notifications`
+- `POST /users/me/notifications/:id/read`
+- `POST /users/me/notifications/read-all`
+
+### Équipes — cycle de vie
+- `GET /teams`
+- `GET /teams/search`
+- `GET /teams/:id`
+- `POST /teams`
+- `GET /teams/me`
+- `PUT /teams/me`
+- `POST /teams/leave`
+- `POST /teams/me/transfer-captain`
+- `DELETE /teams/me/members/:userId`
+- `DELETE /teams/me`
+- `GET /teams/me/activity`
+
+### Adhésions et invitations
+- `POST /teams/join`
+- `GET /users/me/join-requests`
+- `DELETE /users/me/join-requests/:requestId`
+- `GET /teams/me/join-requests`
+- `POST /teams/me/join-requests/:requestId/approve`
+- `POST /teams/me/join-requests/:requestId/reject`
+- `POST /teams/me/join-requests/bulk-approve`
+- `POST /teams/me/join-requests/:id/expire-now`
+- `POST /teams/me/invitations`
+- `GET /users/me/invitations`
+- `POST /users/me/invitations/:invitationId/accept`
+- `POST /users/me/invitations/:invitationId/reject`
+
+### Challenges
+- `GET /challenges`
+- `GET /challenges/:id`
+- `POST /challenges/:id/submit`
+- `POST /challenges/:id/upload-submission`
+- `DELETE /challenges/:id/upload-submission`
+- `GET /challenges/:id/files/:fileId`
+- `GET /challenges/:id/solves`
+- `POST /challenges/:id/start`
+- `GET /challenges/:id/team-status`
+- `GET /challenges/:id/hints`
+- `GET /challenges/:id/hints/:hintId`
+- `POST /challenges/:id/hints/:hintId/unlock`
+- `GET /challenges/terminal-config`
+- `GET /challenges/:id/flag/token`
+- `GET /challenges/:id/flag`
+- `GET /challenges/:id/osint/config`
+- `GET /challenges/:id/osint/search`
+- `POST /challenges/:id/osint/verify`
+- `GET /challenges/:id/osint/graph`
+
+### Scoreboard
+- `GET /scoreboard/mountain`
+- `GET /scoreboard/leaderboard`
+- `GET /scoreboard/team/:teamId`
+
+### Système
+- `GET /system/messages`
+- `GET /system/health`
+- `GET /api/v1/health`
+
+### Admin — dashboard et settings
+- `GET /admin/dashboard`
+- `GET /admin/settings`
+- `PUT /admin/settings`
+- `POST /admin/settings/reset`
+- `POST /admin/system/maintenance`
+- `POST /admin/scoreboard/recalculate`
+
+### Admin — challenges
+- `GET /admin/challenges`
+- `GET /admin/challenges/:id`
+- `GET /admin/challenges/:id/preview`
+- `POST /admin/challenges`
+- `PUT /admin/challenges/:id`
+- `POST /admin/challenges/:id/duplicate`
+- `POST /admin/challenges/:id/publish`
+- `POST /admin/challenges/:id/unpublish`
+- `DELETE /admin/challenges/:id`
+- `PUT /admin/challenges/reorder`
+- `POST /admin/challenges/:id/force-unlock`
+- `POST /admin/challenges/:id/reset-solves`
+- `GET /admin/challenges/:id/flags`
+- `POST /admin/challenges/:id/regenerate-flag`
+- `PUT /admin/challenges/:id/osint`
+- `GET /admin/challenges/:id/osint/proofs`
+- `POST /admin/challenges/:id/osint/proofs/:proofId/review`
+
+### Admin — templates et sites
+- `GET /admin/site-templates`
+- `GET /admin/site-templates/:templateId`
+- `POST /admin/site-templates`
+- `PUT /admin/site-templates/:templateId`
+- `DELETE /admin/site-templates/:templateId`
+- `GET /admin/sites`
+- `GET /admin/sites/:siteId`
+- `POST /admin/sites`
+- `PUT /admin/sites/:siteId`
+- `DELETE /admin/sites/:siteId`
+- `POST /admin/sites/:siteId/upload`
+- `POST /admin/sites/:siteId/files`
+- `DELETE /admin/sites/:siteId/files/:fileId`
+- `POST /admin/sites/:siteId/deploy`
+- `POST /admin/sites/:siteId/undeploy`
+- `GET /admin/sites/:siteId/preview`
+
+### Admin — utilisateurs et équipes
+- `GET /admin/users`
+- `GET /admin/users/search/by-username/:username`
+- `POST /admin/users/:id/ban`
+- `POST /admin/users/:id/unban`
+- `POST /admin/users/:id/reset-password`
+- `POST /admin/users/:id/force-logout`
+- `GET /admin/teams`
+- `POST /admin/teams`
+- `PUT /admin/teams/:id/binome`
+- `DELETE /admin/teams/:id`
+- `POST /admin/teams/:id/force-member`
+
+### Admin — réseau
+- `GET /admin/networks`
+- `GET /admin/network/map`
+- `GET /admin/network/banned`
+- `POST /admin/network/ban`
+- `POST /admin/network/unban`
+
+### Admin — sécurité et audit
+- `GET /admin/security/logs`
+- `POST /admin/security/logs/:id/resolve`
+- `GET /admin/security/audit`
+
+### Admin — conteneurs
+- `GET /admin/containers`
+- `POST /admin/containers/reset-terminal`
+
+### Admin — exports
+- `GET /admin/export/scores.csv`
+- `GET /admin/export/submissions.csv`
+
+### Admin — messages système
+- `GET /admin/system/messages`
+- `POST /admin/system/messages`
+- `DELETE /admin/system/messages/:id`
+
+### Admin — database
+- `GET /admin/database/status`
+- `POST /admin/database/sync`
+
+---
+
+Fin de la documentation v3.2.

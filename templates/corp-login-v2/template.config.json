@@ -1,0 +1,15 @@
+{
+  "name": "Corporate Login (Beta)",
+  "description": "Variante BetaCorp du portail de connexion",
+  "category": "corporate",
+  "version": "1.0.0",
+  "entryPoint": "index.html",
+  "variables": {
+    "company_name": { "type": "string", "default": "BetaCorp", "required": true },
+    "tagline": { "type": "string", "default": "Espace client BetaCorp" },
+    "login_action": { "type": "string", "default": "/auth" },
+    "submit_text": { "type": "string", "default": "Accéder à mon espace" },
+    "build_info": { "type": "string", "default": "v9.9.9 · build 20260101" },
+    "footer_text": { "type": "string", "default": "© 2026 BetaCorp SAS." }
+  }
+}

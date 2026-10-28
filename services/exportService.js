@@ -1,11 +1,9 @@
 const models = require('../models');
+const { getSequelize } = require('../config/database');
 
-/**
- * Export scores en CSV
- */
 async function exportScoresCsv() {
-    const [rows] = await models.sequelize.query(`
-        SELECT 
+    const [rows] = await getSequelize().query(`
+        SELECT
             t.id AS team_id,
             t.name AS team_name,
             COALESCE(SUM(s.points_earned), 0) AS points,
@@ -18,12 +16,8 @@ async function exportScoresCsv() {
         ORDER BY points DESC
     `);
 
-    // Ajouter le rang
-    rows.forEach((row, idx) => {
-        row.rank = idx + 1;
-    });
+    rows.forEach((row, idx) => { row.rank = idx + 1; });
 
-    // Générer CSV
     const headers = ['rank', 'team_id', 'team_name', 'points', 'solved_count', 'last_solve'];
     const csvLines = [headers.join(',')];
 
@@ -31,7 +25,7 @@ async function exportScoresCsv() {
         csvLines.push([
             row.rank,
             row.team_id,
-            `"${row.team_name.replace(/"/g, '""')}"`,
+            `"${String(row.team_name).replace(/"/g, '""')}"`,
             row.points,
             row.solved_count,
             row.last_solve || '',
@@ -41,14 +35,11 @@ async function exportScoresCsv() {
     return csvLines.join('\n');
 }
 
-/**
- * Export submissions en CSV
- */
 async function exportSubmissionsCsv() {
     const rows = await models.Submission.findAll({
         include: [
-            { model: models.Team, attributes: ['name'] },
-            { model: models.Challenge, attributes: ['title'] },
+            { model: models.Team, as: 'Team', attributes: ['name'] },
+            { model: models.Challenge, as: 'challenge', attributes: ['title'] },
             { model: models.User, as: 'submitter', attributes: ['username'] },
         ],
         order: [['created_at', 'ASC']],
@@ -63,10 +54,10 @@ async function exportSubmissionsCsv() {
             row.team_id,
             `"${(row.Team?.name || '').replace(/"/g, '""')}"`,
             row.challenge_id,
-            `"${(row.Challenge?.title || '').replace(/"/g, '""')}"`,
+            `"${(row.challenge?.title || '').replace(/"/g, '""')}"`,
             row.user_id,
             `"${(row.submitter?.username || '').replace(/"/g, '""')}"`,
-            `"${row.flag_submitted.replace(/"/g, '""')}"`,
+            `"${(row.flag_submitted || '').replace(/"/g, '""')}"`,
             row.is_correct,
             row.points_earned,
             row.is_first_blood,
@@ -77,7 +68,4 @@ async function exportSubmissionsCsv() {
     return csvLines.join('\n');
 }
 
-module.exports = {
-    exportScoresCsv,
-    exportSubmissionsCsv,
-};
+module.exports = { exportScoresCsv, exportSubmissionsCsv };

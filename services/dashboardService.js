@@ -1,5 +1,6 @@
 const { Op } = require('sequelize');
 const { execSync } = require('child_process');
+const { getSequelize } = require('../config/database'); // <-- AJOUT CRUCIAL
 
 const models = require('../models');
 const config = require('../config');
@@ -10,6 +11,7 @@ const settingsService = require('./settingsService');
  */
 async function getDashboard() {
     const settings = await settingsService.getAllSettings();
+    const sequelize = getSequelize(); // <-- On récupère l'instance ici
 
     // Compteurs
     const users = await models.User.count();
@@ -32,7 +34,7 @@ async function getDashboard() {
         containersRunning = lines.filter(l => l.toLowerCase().includes('up')).length;
         containersStopped = lines.length - containersRunning;
     } catch (err) {
-        // Ignorer
+        // Ignorer si Docker n'est pas dispo ou aucun conteneur
     }
 
     // Sécurité
@@ -44,7 +46,7 @@ async function getDashboard() {
     const bannedUsers = await models.User.count({ where: { is_banned: true } });
 
     // Top équipes
-    const [topTeams] = await models.sequelize.query(`
+    const [topTeams] = await sequelize.query(`
         SELECT 
             t.id AS "teamId",
             t.name AS "teamName",

@@ -13,8 +13,10 @@ router.get('/map', async (req, res, next) => {
 
 router.get('/banned', async (req, res, next) => {
     try {
-        res.json(await networkService.listBannedMacs());
-    } catch (err) { next(err); }
+        res.json(await require('../../services/networkService').listBannedMacs());
+    } catch (err) {
+        next(err);
+    }
 });
 
 router.post(

@@ -1,245 +1,124 @@
-const { createHash } = require('crypto');
-const { Op } = require('sequelize');
-
+const crypto = require('crypto');
 const models = require('../models');
 const logger = require('../lib/logger');
-const { cacheGet, cacheSet, cacheDel } = require('../lib/redis');
+const { cacheGet, cacheSet } = require('../lib/redis');
 
-/**
- * Valide un flag soumis contre la configuration du challenge
- * Supporte les flags statiques ET dynamiques
- *
- * @param {Object} challenge - Modèle Challenge complet
- * @param {string} submittedFlag - Flag soumis par l'utilisateur
- * @param {string} teamId - ID de l'équipe
- * @returns {Promise<{isValid: boolean, reason?: string}>}
- */
+function normalizeFlag(flag) {
+    if (typeof flag !== 'string') return '';
+    return flag.trim().replace(/\s+/g, ' ');
+}
+
 async function validateFlag(challenge, submittedFlag, teamId) {
-    const flagConfig = challenge.flag_config_json;
-    if (!flagConfig) {
-        return { isValid: false, reason: 'Challenge sans flag configuré' };
+    const normalized = normalizeFlag(submittedFlag);
+    const flagConfig = challenge.flag_config_json || {};
+    const flagType = flagConfig.type || 'static';
+
+    if (flagType === 'static') {
+        const expected = flagConfig.value || '';
+        const caseSensitive = flagConfig.caseSensitive !== false;
+
+        const isValid = caseSensitive
+            ? normalized === normalizeFlag(expected)
+            : normalized.toLowerCase() === normalizeFlag(expected).toLowerCase();
+
+        return { isValid, flagType: 'static' };
     }
 
-    try {
-        if (flagConfig.type === 'static') {
-            return validateStaticFlag(flagConfig, submittedFlag);
+    if (flagType === 'regex') {
+        try {
+            const pattern = flagConfig.pattern || '';
+            const flags = flagConfig.regexFlags || '';
+            const regex = new RegExp(`^${pattern}$`, flags);
+            const isValid = regex.test(normalized);
+            return { isValid, flagType: 'regex' };
+        } catch (err) {
+            logger.error('Regex flag invalide', { error: err.message, challengeId: challenge.id });
+            return { isValid: false, flagType: 'regex' };
         }
-
-        if (flagConfig.type === 'dynamic') {
-            return await validateDynamicFlag(flagConfig, challenge, teamId, submittedFlag);
-        }
-
-        return { isValid: false, reason: 'Type de flag inconnu' };
-    } catch (err) {
-        logger.error('Erreur validation flag', { challengeId: challenge.id, error: err.message });
-        return { isValid: false, reason: 'Erreur interne de validation' };
-    }
-}
-
-/**
- * Validation flag statique
- */
-function validateStaticFlag(flagConfig, submittedFlag) {
-    const expected = flagConfig.value;
-    const caseSensitive = flagConfig.caseSensitive !== false; // défaut true
-
-    const isValid = caseSensitive
-        ? submittedFlag === expected
-        : submittedFlag.toLowerCase() === expected.toLowerCase();
-
-    return { isValid };
-}
-
-/**
- * Validation flag dynamique
- */
-async function validateDynamicFlag(flagConfig, challenge, teamId, submittedFlag) {
-    // 1. Récupérer le flag actif pour cette équipe
-    const activeFlag = await getActiveDynamicFlag(challenge.id, teamId);
-    if (!activeFlag) {
-        // Générer à la volée si pas encore généré
-        const generated = await generateDynamicFlag(flagConfig, challenge, teamId);
-        if (!generated) {
-            return { isValid: false, reason: 'Impossible de générer le flag dynamique' };
-        }
-        return compareFlag(generated.flag_value, submittedFlag, flagConfig.caseSensitive);
     }
 
-    return compareFlag(activeFlag.flag_value, submittedFlag, flagConfig.caseSensitive);
+    if (flagType === 'dynamic') {
+        const generator = flagConfig.generator || 'per_team';
+        const template = flagConfig.template || 'CTF{%HASH8%}';
+        const secret = flagConfig.secret || challenge.id;
+        const caseSensitive = flagConfig.caseSensitive !== false;
+
+        let expected;
+        if (generator === 'per_team') {
+            expected = generateDynamicFlag(template, { teamId, challengeId: challenge.id, secret });
+        } else if (generator === 'global') {
+            expected = generateDynamicFlag(template, { challengeId: challenge.id, secret });
+        } else if (generator === 'time_rotating') {
+            const period = Math.floor(Date.now() / (1000 * 60 * 60));
+            expected = generateDynamicFlag(template, { challengeId: challenge.id, secret, period });
+        } else {
+            return { isValid: false, flagType: 'dynamic' };
+        }
+
+        const isValid = caseSensitive
+            ? normalized === expected
+            : normalized.toLowerCase() === expected.toLowerCase();
+
+        return { isValid, flagType: 'dynamic' };
+    }
+
+    return { isValid: false, flagType: 'unknown' };
 }
 
-/**
- * Compare un flag avec gestion case-sensitive
- */
-function compareFlag(expected, submitted, caseSensitive = true) {
-    const isValid = caseSensitive
-        ? submitted === expected
-        : submitted.toLowerCase() === expected.toLowerCase();
-    return { isValid };
+function generateDynamicFlag(template, variables) {
+    let flag = template;
+    const hashInput = Object.entries(variables)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([k, v]) => `${k}=${v}`)
+        .join('|');
+    const fullHash = crypto.createHash('sha256').update(hashInput).digest('hex');
+
+    const replacements = {
+        '%HASH8%': fullHash.substring(0, 8),
+        '%HASH16%': fullHash.substring(0, 16),
+        '%HASH32%': fullHash.substring(0, 32),
+        '%TEAM_SHORT%': (variables.teamId || '').replace('team-', ''),
+        '%TEAM_ID%': variables.teamId || '',
+        '%LEVEL%': String(variables.level || '1'),
+        '%GEN%': String(variables.generation || '1'),
+        '%PERIOD%': String(variables.period || '0'),
+        '%CHALLENGE_ID%': variables.challengeId || ''
+    };
+
+    for (const [token, value] of Object.entries(replacements)) {
+        flag = flag.split(token).join(value);
+    }
+
+    return flag;
 }
 
-/**
- * Récupère le flag dynamique actif pour une équipe
- */
-async function getActiveDynamicFlag(challengeId, teamId) {
-    // Cache Redis (5s)
+async function getDynamicFlagForTeam(challengeId, teamId) {
     const cacheKey = `dflag:${challengeId}:${teamId}`;
     const cached = await cacheGet(cacheKey);
     if (cached) return cached;
 
-    const flag = await models.DynamicFlag.findOne({
-        where: {
-            challenge_id: challengeId,
-            team_id: teamId,
-            is_active: true,
-            [Op.or]: [
-                { expires_at: null },
-                { expires_at: { [Op.gt]: new Date() } },
-            ],
-        },
-        order: [['generated_at', 'DESC']],
-    });
+    const challenge = await models.Challenge.findByPk(challengeId);
+    if (!challenge) throw new Error('Challenge introuvable');
 
-    if (flag) {
-        await cacheSet(cacheKey, flag, 5);
-    }
+    const flagConfig = challenge.flag_config_json || {};
+    if (flagConfig.type !== 'dynamic') throw new Error('Flag non dynamique');
 
-    return flag;
-}
-
-/**
- * Génère un flag dynamique selon la configuration
- */
-async function generateDynamicFlag(flagConfig, challenge, teamId) {
     const generator = flagConfig.generator || 'per_team';
-    const template = flagConfig.template;
-    const secret = flagConfig.secret || 'default_secret';
+    const template = flagConfig.template || 'CTF{%HASH8%}';
+    const secret = flagConfig.secret || challenge.id;
 
-    let flagValue;
-
-    switch (generator) {
-        case 'per_team': {
-            const hash = createHash('sha256')
-                .update(`${teamId}:${challenge.id}:${secret}`)
-                .digest('hex')
-                .substring(0, 8);
-
-            flagValue = template
-                .replace(/%TEAM_SHORT%/g, teamId.replace('team-', ''))
-                .replace(/%LEVEL%/g, challenge.calculated_level)
-                .replace(/%HASH8%/g, hash);
-            break;
-        }
-
-        case 'global': {
-            const hash = createHash('sha256')
-                .update(`global:${challenge.id}:${secret}`)
-                .digest('hex')
-                .substring(0, 8);
-
-            flagValue = template
-                .replace(/%LEVEL%/g, challenge.calculated_level)
-                .replace(/%HASH8%/g, hash);
-            break;
-        }
-
-        case 'time_rotating': {
-            const intervalSeconds = flagConfig.validity?.durationSeconds || 3600;
-            const period = Math.floor(Date.now() / 1000 / intervalSeconds);
-            const hash = createHash('sha256')
-                .update(`${challenge.id}:${period}:${secret}`)
-                .digest('hex')
-                .substring(0, 8);
-
-            flagValue = template
-                .replace(/%PERIOD%/g, period)
-                .replace(/%HASH8%/g, hash);
-            break;
-        }
-
-        default:
-            logger.error(`Générateur inconnu: ${generator}`);
-            return null;
+    let flag;
+    if (generator === 'per_team') {
+        flag = generateDynamicFlag(template, { teamId, challengeId, secret });
+    } else if (generator === 'global') {
+        flag = generateDynamicFlag(template, { challengeId, secret });
+    } else {
+        const period = Math.floor(Date.now() / (1000 * 60 * 60));
+        flag = generateDynamicFlag(template, { challengeId, secret, period });
     }
 
-    // Stocker en BDD
-    const expiresAt = flagConfig.validity?.durationSeconds
-        ? new Date(Date.now() + flagConfig.validity.durationSeconds * 1000)
-        : null;
-
-    const flag = await models.DynamicFlag.create({
-        challenge_id: challenge.id,
-        team_id: generator === 'global' ? null : teamId,
-        flag_value: flagValue,
-        generation: 1,
-        expires_at: expiresAt,
-    });
-
-    // Invalider le cache
-    await cacheDel(`dflag:${challenge.id}:${teamId}`);
-
+    await cacheSet(cacheKey, flag, 300);
     return flag;
 }
 
-/**
- * Régénère un flag dynamique (admin)
- */
-async function regenerateDynamicFlag(challengeId, teamId = null) {
-    // Désactiver les flags actifs
-    const where = { challenge_id: challengeId, is_active: true };
-    if (teamId) where.team_id = teamId;
-
-    await models.DynamicFlag.update(
-        { is_active: false },
-        { where }
-    );
-
-    // Invalider le cache
-    const pattern = teamId
-        ? `dflag:${challengeId}:${teamId}`
-        : `dflag:${challengeId}:*`;
-    await cacheDel(pattern);
-
-    logger.info(`Flags dynamiques régénérés: challenge=${challengeId}, team=${teamId || 'all'}`);
-}
-
-/**
- * Génère les flags initiaux pour tous les challenges dynamiques
- * (appelé au démarrage du CTF)
- */
-async function generateInitialDynamicFlags() {
-    const challenges = await models.Challenge.findAll({
-        where: { status: 'published' },
-    });
-
-    let count = 0;
-    for (const challenge of challenges) {
-        const config = challenge.flag_config_json;
-        if (!config || config.type !== 'dynamic') continue;
-
-        if (config.generator === 'global') {
-            await generateDynamicFlag(config, challenge, null);
-            count++;
-        } else {
-            // Générer pour toutes les équipes
-            const teams = await models.Team.findAll({
-                where: { dissolved_at: null },
-            });
-            for (const team of teams) {
-                await generateDynamicFlag(config, challenge, team.id);
-                count++;
-            }
-        }
-    }
-
-    logger.info(`${count} flags dynamiques initiaux générés`);
-    return count;
-}
-
-module.exports = {
-    validateFlag,
-    regenerateDynamicFlag,
-    generateInitialDynamicFlags,
-    getActiveDynamicFlag,
-    generateDynamicFlag,
-};
+module.exports = { validateFlag, generateDynamicFlag, getDynamicFlagForTeam, normalizeFlag };

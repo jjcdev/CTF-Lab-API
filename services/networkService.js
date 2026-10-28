@@ -139,15 +139,11 @@ async function listBannedMacs() {
 async function banMac(macAddress, reason, adminUserId) {
     const mac = macAddress.toUpperCase();
 
-    // Vérifier si déjà banni
-    const existing = await models.BannedMac.findOne({
-        where: { mac_address: mac },
-    });
+    const existing = await models.BannedMac.findOne({ where: { mac_address: mac } });
     if (existing) {
         return { id: existing.id, mac, alreadyBanned: true };
     }
 
-    // Ajouter en BDD
     const ban = await models.BannedMac.create({
         id: generateId(PREFIXES.BANNED_MAC),
         mac_address: mac,
@@ -155,16 +151,6 @@ async function banMac(macAddress, reason, adminUserId) {
         banned_by: adminUserId,
     });
 
-    // Appliquer la règle iptables
-    try {
-        execSync(`iptables -A INPUT -m mac --mac-source ${mac} -j DROP`, { stdio: 'ignore' });
-        execSync(`iptables -A FORWARD -m mac --mac-source ${mac} -j DROP`, { stdio: 'ignore' });
-        logger.info(`Règle iptables ajoutée pour ${mac}`);
-    } catch (err) {
-        logger.error('Erreur iptables', { mac, error: err.message });
-    }
-
-    // Log sécurité
     await models.SecurityLog.create({
         type: 'MAC_BANNED',
         severity: 'high',
@@ -174,8 +160,26 @@ async function banMac(macAddress, reason, adminUserId) {
     });
 
     logger.security(`MAC bannie: ${mac}`, { reason, adminUserId });
-
     return { id: ban.id, mac, bannedAt: ban.banned_at };
+}
+
+async function unbanMac(macAddress, adminUserId) {
+    const mac = macAddress.toUpperCase();
+    const ban = await models.BannedMac.findOne({ where: { mac_address: mac } });
+    if (!ban) throw new NotFoundError('MAC non bannie');
+
+    await ban.destroy();
+
+    await models.SecurityLog.create({
+        type: 'MAC_UNBANNED',
+        severity: 'medium',
+        mac_address: mac,
+        message: `MAC ${mac} débannie`,
+        metadata_json: { adminUserId },
+    });
+
+    logger.security(`MAC débannie: ${mac}`, { adminUserId });
+    return { success: true };
 }
 
 /**

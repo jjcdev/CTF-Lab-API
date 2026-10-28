@@ -1,470 +1,458 @@
+const { Op } = require('sequelize');
 const fs = require('fs');
 const path = require('path');
-const { createHash } = require('crypto');
+const crypto = require('crypto');
 const AdmZip = require('adm-zip');
 const mime = require('mime-types');
-const { Op } = require('sequelize');
 
 const models = require('../models');
 const config = require('../config');
 const logger = require('../lib/logger');
-const { NotFoundError } = require('../lib/errors');
-const constants = require('../lib/constants');
+const { generateId, PREFIXES } = require('../lib/ids');
+const { getSequelize } = require('../config/database');
+const siteDeployer = require('./siteDeployer');
+const templateService = require('./templateService');
+const templateRenderer = require('./templateRenderer');
+const settingsService = require('./settingsService');
 
-// ============================================
-// LIMITES
-// ============================================
-const MAX_SITES_PER_NETWORK = 20;
-const MAX_FILES_PER_SITE = 100;
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
-const MAX_ZIP_SIZE = 50 * 1024 * 1024;  // 50 MB
+const { NotFoundError, ValidationError, ZipSlipDetectedError, FileTooLargeError } = require('../lib/errors');
 
-// ============================================
-// LISTE DES SITES
-// ============================================
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const MAX_ARCHIVE_SIZE = 50 * 1024 * 1024;
+
+function validateZipEntry(entryPath) {
+    if (!entryPath || entryPath.startsWith('/') || entryPath.includes('..') || entryPath.includes('\0')) return false;
+    if (/[<>:"|?*]/.test(entryPath)) return false;
+    const normalized = path.normalize(entryPath);
+    if (normalized.length > 255) return false;
+    return true;
+}
+
+function parseVariables(raw) {
+    if (!raw) return {};
+    if (typeof raw === 'string') {
+        try {
+            return JSON.parse(raw);
+        } catch (err) {
+            return {};
+        }
+    }
+    if (typeof raw === 'object') return raw;
+    return {};
+}
+
 async function listSites() {
     const sites = await models.Site.findAll({
         include: [
-            { model: models.SiteTemplate, as: 'template', attributes: ['id', 'name'] },
-            { model: models.SiteDeployment, as: 'deployments', attributes: ['id', 'network_id', 'domain', 'deployed'] },
+            { model: models.SiteConfig, as: 'config' },
+            { model: models.SiteFile, as: 'files', attributes: ['id', 'path', 'mime_type', 'size_bytes'] },
+            { model: models.SiteDeployment, as: 'deployments' },
         ],
         order: [['created_at', 'DESC']],
     });
 
-    return sites.map(s => ({
-        id: s.id,
-        name: s.name,
-        mode: s.mode,
-        templateName: s.template?.name || null,
-        entryPoint: s.entry_point,
-        deployments: (s.deployments || []).map(d => ({
-            networkId: d.network_id,
-            domain: d.domain,
-            deployed: d.deployed,
-        })),
-        createdAt: s.created_at,
-    }));
+    return sites.map(s => {
+        let templateInfo = null;
+        if (s.template_id) {
+            try {
+                const tpl = templateService.getTemplate(s.template_id);
+                templateInfo = { id: tpl.id, name: tpl.name, category: tpl.category };
+            } catch (err) {
+                templateInfo = { id: s.template_id, name: null, category: null, missing: true };
+            }
+        }
+
+        return {
+            id: s.id,
+            name: s.name,
+            mode: s.mode,
+            entryPoint: s.entry_point,
+            templateId: s.template_id,
+            templateName: templateInfo?.name || null,
+            templateMissing: templateInfo?.missing || false,
+            filesCount: (s.files || []).length,
+            deployments: (s.deployments || []).map(d => ({
+                id: d.id,
+                networkId: d.network_id,
+                domain: d.domain,
+                deployed: d.deployed,
+                deployedAt: d.deployed_at,
+            })),
+            createdAt: s.created_at,
+        };
+    });
 }
 
-/**
- * Détail d'un site
- */
 async function getSite(siteId) {
     const site = await models.Site.findByPk(siteId, {
         include: [
-            { model: models.SiteTemplate, as: 'template' },
             { model: models.SiteConfig, as: 'config' },
-            { model: models.SiteFile, as: 'files', attributes: ['id', 'path', 'mime_type', 'size_bytes', 'sha256'] },
+            { model: models.SiteFile, as: 'files' },
             { model: models.SiteDeployment, as: 'deployments' },
         ],
     });
-
     if (!site) throw new NotFoundError('Site');
 
-    const response = {
+    let template = null;
+    if (site.template_id) {
+        try {
+            template = templateService.getTemplate(site.template_id);
+            delete template.entryContent;
+        } catch (err) {
+            template = { id: site.template_id, missing: true };
+        }
+    }
+
+    return {
         id: site.id,
         name: site.name,
         mode: site.mode,
-        templateId: site.template_id,
-        templateName: site.template?.name || null,
         entryPoint: site.entry_point,
+        templateId: site.template_id,
+        template,
+        config: site.config ? {
+            title: site.config.title,
+            metaDescription: site.config.meta_description,
+            bodyContent: site.config.body_content,
+            customCss: site.config.custom_css,
+            customJs: site.config.custom_js,
+            customHead: site.config.custom_head,
+            robotsTxt: site.config.robots_txt,
+            readmeMd: site.config.readme_md,
+            variables: parseVariables(site.config.variables_json),
+        } : null,
+        files: (site.files || []).map(f => ({
+            id: f.id,
+            path: f.path,
+            mimeType: f.mime_type,
+            sizeBytes: f.size_bytes,
+        })),
         deployments: (site.deployments || []).map(d => ({
             id: d.id,
             networkId: d.network_id,
             domain: d.domain,
             deployed: d.deployed,
-            configOverride: d.config_override_json,
             deployedAt: d.deployed_at,
         })),
-        filesCount: (site.files || []).length,
         createdAt: site.created_at,
     };
-
-    if (site.mode === 'config' && site.config) {
-        response.config = {
-            title: site.config.title,
-            metaDescription: site.config.meta_description,
-            customHead: site.config.custom_head,
-            bodyContent: site.config.body_content,
-            customCss: site.config.custom_css,
-            customJs: site.config.custom_js,
-            robotsTxt: site.config.robots_txt,
-            readmeMd: site.config.readme_md,
-            extraJson: site.config.extra_json,
-            variables: site.config.variables_json,
-        };
-    }
-
-    if (site.mode === 'upload') {
-        response.files = (site.files || []).map(f => ({
-            id: f.id,
-            path: f.path,
-            mimeType: f.mime_type,
-            sizeBytes: f.size_bytes,
-            sha256: f.sha256,
-        }));
-    }
-
-    return response;
 }
 
-/**
- * Crée un site
- */
-async function createSite({ name, mode, templateId, entryPoint }) {
-    if (!['upload', 'config'].includes(mode)) {
-        throw new Error('Mode invalide. Doit être "upload" ou "config".');
-    }
+async function createSite({ name, mode, templateId, entryPoint, config: siteConfig }) {
+    if (!name?.trim()) throw new ValidationError([{ field: 'name', message: 'Nom requis' }]);
+    if (!['upload', 'config'].includes(mode)) throw new ValidationError([{ field: 'mode', message: 'Mode invalide' }]);
 
-    if (templateId) {
-        const template = await models.SiteTemplate.findByPk(templateId);
-        if (!template) throw new NotFoundError('Template');
-    }
-
-    const site = await models.Site.create({
-        name,
-        mode,
-        template_id: templateId || null,
-        entry_point: entryPoint || 'index.html',
-    });
-
-    // Si mode config, créer la config par défaut
     if (mode === 'config') {
-        await models.SiteConfig.create({
-            site_id: site.id,
-            title: name,
-            robots_txt: 'User-agent: *\nDisallow: /',
-        });
+        if (!templateId) throw new ValidationError([{ field: 'templateId', message: 'Template requis en mode config' }]);
+        if (!templateService.templateExists(templateId)) {
+            throw new ValidationError([{ field: 'templateId', message: `Template introuvable: ${templateId}` }]);
+        }
     }
 
-    logger.info(`Site créé: ${site.id} (${name}) en mode ${mode}`);
+    const siteId = generateId(PREFIXES.SITE);
+    const tx = await getSequelize().transaction();
 
-    return { id: site.id, name: site.name, mode: site.mode };
+    try {
+        await models.Site.create({
+            id: siteId,
+            name: name.trim(),
+            mode,
+            template_id: templateId || null,
+            entry_point: entryPoint || 'index.html',
+        }, { transaction: tx });
+
+        if (mode === 'config') {
+            const settings = await settingsService.getAllSettings();
+            const variables = siteConfig?.variables || {};
+
+            await models.SiteConfig.create({
+                site_id: siteId,
+                title: siteConfig?.title || name,
+                meta_description: siteConfig?.metaDescription || '',
+                custom_head: siteConfig?.customHead || '',
+                body_content: siteConfig?.bodyContent || '',
+                custom_css: siteConfig?.customCss || '',
+                custom_js: siteConfig?.customJs || '',
+                robots_txt: siteConfig?.robotsTxt || settings.site_default_robots_txt || 'User-agent: *\nDisallow: /',
+                readme_md: siteConfig?.readmeMd || '',
+                extra_json: siteConfig?.extraJson || null,
+                variables_json: Object.keys(variables).length > 0 ? JSON.stringify(variables) : null,
+            }, { transaction: tx });
+        } else {
+            const uploadDir = path.join(config.uploads.sitesDir, siteId);
+            if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+        }
+
+        await tx.commit();
+        logger.info(`Site créé: ${siteId} (${name}, mode=${mode})`);
+        return await getSite(siteId);
+    } catch (err) {
+        await tx.rollback();
+        throw err;
+    }
 }
 
-/**
- * Met à jour un site (métadonnées)
- */
 async function updateSite(siteId, updates) {
     const site = await models.Site.findByPk(siteId);
     if (!site) throw new NotFoundError('Site');
 
-    const dbUpdates = {};
-    if (updates.name) dbUpdates.name = updates.name;
-    if (updates.entryPoint) dbUpdates.entry_point = updates.entryPoint;
-    if (updates.templateId !== undefined) dbUpdates.template_id = updates.templateId;
+    const tx = await getSequelize().transaction();
+    try {
+        const siteUpdates = {};
+        if (updates.name !== undefined) siteUpdates.name = updates.name.trim();
+        if (updates.entryPoint !== undefined) siteUpdates.entry_point = updates.entryPoint;
+        if (updates.templateId !== undefined) {
+            if (updates.templateId && !templateService.templateExists(updates.templateId)) {
+                throw new ValidationError([{ field: 'templateId', message: `Template introuvable: ${updates.templateId}` }]);
+            }
+            siteUpdates.template_id = updates.templateId || null;
+        }
+        if (Object.keys(siteUpdates).length > 0) {
+            await site.update(siteUpdates, { transaction: tx });
+        }
 
-    await site.update(dbUpdates);
+        if (updates.config) {
+            const cfg = await models.SiteConfig.findOne({ where: { site_id: siteId }, transaction: tx });
+            if (cfg) {
+                const cfgUpdates = {};
+                const fieldMap = {
+                    title: 'title',
+                    metaDescription: 'meta_description',
+                    customHead: 'custom_head',
+                    bodyContent: 'body_content',
+                    customCss: 'custom_css',
+                    customJs: 'custom_js',
+                    robotsTxt: 'robots_txt',
+                    readmeMd: 'readme_md',
+                };
+                for (const [src, dst] of Object.entries(fieldMap)) {
+                    if (updates.config[src] !== undefined) cfgUpdates[dst] = updates.config[src];
+                }
+                if (updates.config.extraJson !== undefined) cfgUpdates.extra_json = updates.config.extraJson;
+                if (updates.config.variables !== undefined) {
+                    cfgUpdates.variables_json = Object.keys(updates.config.variables || {}).length > 0
+                        ? JSON.stringify(updates.config.variables)
+                        : null;
+                }
+                await cfg.update(cfgUpdates, { transaction: tx });
+            }
+        }
 
-    // Mise à jour de la config si mode config
-    if (site.mode === 'config' && updates.config) {
-        const configUpdates = {};
-        const cfg = updates.config;
-
-        if (cfg.title !== undefined) configUpdates.title = cfg.title;
-        if (cfg.metaDescription !== undefined) configUpdates.meta_description = cfg.metaDescription;
-        if (cfg.customHead !== undefined) configUpdates.custom_head = cfg.customHead;
-        if (cfg.bodyContent !== undefined) configUpdates.body_content = cfg.bodyContent;
-        if (cfg.customCss !== undefined) configUpdates.custom_css = cfg.customCss;
-        if (cfg.customJs !== undefined) configUpdates.custom_js = cfg.customJs;
-        if (cfg.robotsTxt !== undefined) configUpdates.robots_txt = cfg.robotsTxt;
-        if (cfg.readmeMd !== undefined) configUpdates.readme_md = cfg.readmeMd;
-        if (cfg.extraJson !== undefined) configUpdates.extra_json = cfg.extraJson;
-        if (cfg.variables !== undefined) configUpdates.variables_json = cfg.variables;
-
-        await models.SiteConfig.update(configUpdates, {
-            where: { site_id: siteId },
-        });
+        await tx.commit();
+        require('../middleware/siteRenderer').invalidateCache();
+        return await getSite(siteId);
+    } catch (err) {
+        await tx.rollback();
+        throw err;
     }
-
-    logger.info(`Site mis à jour: ${siteId}`);
-
-    return { id: site.id, name: site.name };
 }
 
-/**
- * Supprime un site
- */
 async function deleteSite(siteId) {
-    const site = await models.Site.findByPk(siteId, {
-        include: [{ model: models.SiteDeployment, as: 'deployments' }],
-    });
-    if (!site) throw new NotFoundError('Site');
-
-    // Vérifier qu'aucun déploiement actif
-    const activeDeployments = (site.deployments || []).filter(d => d.deployed);
-    if (activeDeployments.length > 0) {
-        throw new Error('Undéployez le site avant de le supprimer');
-    }
-
-    // Supprimer les fichiers physiques (mode upload)
-    if (site.mode === 'upload') {
-        const siteDir = path.join(config.uploads.sitesDir, siteId);
-        if (fs.existsSync(siteDir)) {
-            fs.rmSync(siteDir, { recursive: true, force: true });
-        }
-    }
-
-    // Cascade : SiteFile, SiteConfig, SiteDeployment seront supprimés via FK CASCADE
-    await site.destroy();
-
-    logger.info(`Site supprimé: ${siteId}`);
-
-    return { success: true };
-}
-
-/**
- * Upload d'un ZIP (mode upload)
- */
-async function uploadSiteArchive(siteId, zipBuffer, originalName) {
     const site = await models.Site.findByPk(siteId);
     if (!site) throw new NotFoundError('Site');
-    if (site.mode !== 'upload') {
-        throw new Error('Ce site n\'est pas en mode upload');
+
+    const tx = await getSequelize().transaction();
+    try {
+        await models.SiteDeployment.destroy({ where: { site_id: siteId }, transaction: tx });
+        await models.SiteFile.destroy({ where: { site_id: siteId }, transaction: tx });
+        await models.SiteConfig.destroy({ where: { site_id: siteId }, transaction: tx });
+        await models.FlagAccessToken.destroy({ where: { site_id: siteId }, transaction: tx });
+        await site.destroy({ transaction: tx });
+
+        const uploadDir = path.join(config.uploads.sitesDir, siteId);
+        if (fs.existsSync(uploadDir)) fs.rmSync(uploadDir, { recursive: true, force: true });
+
+        await tx.commit();
+        await siteDeployer.applyDeployments();
+        require('../middleware/siteRenderer').invalidateCache();
+        logger.info(`Site supprimé: ${siteId}`);
+        return { success: true };
+    } catch (err) {
+        await tx.rollback();
+        throw err;
     }
-
-    if (zipBuffer.length > MAX_ZIP_SIZE) {
-        throw new Error(`ZIP trop volumineux (max ${MAX_ZIP_SIZE / 1024 / 1024} MB)`);
-    }
-
-    // Extraire le ZIP
-    const zip = new AdmZip(zipBuffer);
-    const entries = zip.getEntries();
-
-    if (entries.length > MAX_FILES_PER_SITE) {
-        throw new Error(`Trop de fichiers dans l'archive (max ${MAX_FILES_PER_SITE})`);
-    }
-
-    // Supprimer les anciens fichiers
-    const oldFiles = await models.SiteFile.findAll({ where: { site_id: siteId } });
-    for (const f of oldFiles) {
-        await f.destroy();
-    }
-
-    // Nettoyer le dossier physique
-    const siteDir = path.join(config.uploads.sitesDir, siteId);
-    if (fs.existsSync(siteDir)) {
-        fs.rmSync(siteDir, { recursive: true, force: true });
-    }
-    fs.mkdirSync(siteDir, { recursive: true });
-
-    // Extraire et enregistrer chaque fichier
-    const newFiles = [];
-    for (const entry of entries) {
-        if (entry.isDirectory) continue;
-
-        // Normaliser le chemin (enlever ./ ou / au début)
-        let entryPath = entry.entryName.replace(/^\.\//, '').replace(/^\//, '');
-
-        // Vérifier taille individuelle
-        if (entry.header.size > MAX_FILE_SIZE) {
-            throw new Error(`Fichier trop volumineux: ${entryPath} (max ${MAX_FILE_SIZE / 1024 / 1024} MB)`);
-        }
-
-        // Sécurité : empêcher path traversal
-        if (entryPath.includes('..')) {
-            throw new Error(`Chemin invalide: ${entryPath}`);
-        }
-
-        const content = entry.getData();
-        const mimeType = mime.lookup(entryPath) || 'application/octet-stream';
-        const sha256 = createHash('sha256').update(content).digest('hex');
-
-        // Écrire sur le disque
-        const fullPath = path.join(siteDir, entryPath);
-        fs.mkdirSync(path.dirname(fullPath), { recursive: true });
-        fs.writeFileSync(fullPath, content);
-
-        // Enregistrer en BDD
-        const file = await models.SiteFile.create({
-            site_id: siteId,
-            path: '/' + entryPath,
-            content: content,
-            mime_type: mimeType,
-            size_bytes: content.length,
-            sha256,
-        });
-
-        newFiles.push({
-            id: file.id,
-            path: file.path,
-            mimeType: file.mime_type,
-            sizeBytes: file.size_bytes,
-        });
-    }
-
-    // Vérifier que l'entry point existe
-    const entryPointPath = '/' + site.entry_point;
-    const hasEntryPoint = newFiles.some(f => f.path === entryPointPath);
-    if (!hasEntryPoint) {
-        logger.warn(`Entry point ${site.entry_point} non trouvé dans l'archive`);
-    }
-
-    logger.info(`ZIP uploadé pour site ${siteId}: ${newFiles.length} fichiers`);
-
-    return {
-        filesCount: newFiles.length,
-        files: newFiles,
-        hasEntryPoint,
-    };
 }
 
-/**
- * Upload d'un fichier unique (mode upload)
- */
-async function uploadSiteFile(siteId, file) {
+async function uploadArchive(siteId, archiveFile) {
     const site = await models.Site.findByPk(siteId);
-    if (!site || site.mode !== 'upload') {
-        throw new Error('Site non trouvé ou mode invalide');
+    if (!site) throw new NotFoundError('Site');
+    if (site.mode !== 'upload') throw new ValidationError([{ field: 'mode', message: 'Site en mode config' }]);
+    if (archiveFile.size > MAX_ARCHIVE_SIZE) throw new FileTooLargeError();
+
+    const tx = await getSequelize().transaction();
+    try {
+        await models.SiteFile.destroy({ where: { site_id: siteId }, transaction: tx });
+
+        const uploadDir = path.join(config.uploads.sitesDir, siteId);
+        if (fs.existsSync(uploadDir)) fs.rmSync(uploadDir, { recursive: true, force: true });
+        fs.mkdirSync(uploadDir, { recursive: true });
+
+        const zip = new AdmZip(archiveFile.buffer);
+        const entries = zip.getEntries();
+        const files = [];
+
+        for (const entry of entries) {
+            if (entry.isDirectory) continue;
+            if (!validateZipEntry(entry.entryName)) throw new ZipSlipDetectedError();
+            if (entry.header.size > MAX_FILE_SIZE) throw new FileTooLargeError();
+
+            const targetPath = path.join(uploadDir, entry.entryName);
+            const targetDir = path.dirname(targetPath);
+            if (!fs.existsSync(targetDir)) fs.mkdirSync(targetDir, { recursive: true });
+
+            const content = entry.getData();
+            fs.writeFileSync(targetPath, content);
+
+            const sha256 = crypto.createHash('sha256').update(content).digest('hex');
+            const mimeType = mime.lookup(entry.entryName) || 'application/octet-stream';
+
+            const file = await models.SiteFile.create({
+                site_id: siteId,
+                path: '/' + entry.entryName.replace(/\\/g, '/'),
+                content,
+                mime_type: mimeType,
+                size_bytes: content.length,
+                sha256,
+            }, { transaction: tx });
+            files.push(file);
+        }
+
+        await tx.commit();
+        logger.info(`Archive uploadée pour site ${siteId}: ${files.length} fichiers`);
+        return { success: true, filesCount: files.length };
+    } catch (err) {
+        await tx.rollback();
+        throw err;
     }
+}
 
-    // Vérifier nombre max de fichiers
-    const count = await models.SiteFile.count({ where: { site_id: siteId } });
-    if (count >= MAX_FILES_PER_SITE) {
-        throw new Error(`Nombre max de fichiers atteint (${MAX_FILES_PER_SITE})`);
-    }
+async function uploadFile(siteId, file) {
+    const site = await models.Site.findByPk(siteId);
+    if (!site) throw new NotFoundError('Site');
+    if (site.mode !== 'upload') throw new ValidationError([{ field: 'mode', message: 'Site en mode config' }]);
+    if (file.size > MAX_FILE_SIZE) throw new FileTooLargeError();
 
-    const filePath = file.fieldname || file.originalname;
-    const normalizedPath = '/' + filePath.replace(/^\.\//, '').replace(/^\//, '');
+    const filePath = '/' + file.originalname;
+    const existing = await models.SiteFile.findOne({ where: { site_id: siteId, path: filePath } });
+    if (existing) await existing.destroy();
 
-    if (normalizedPath.includes('..')) {
-        throw new Error('Chemin invalide');
-    }
+    const uploadDir = path.join(config.uploads.sitesDir, siteId);
+    if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+    fs.writeFileSync(path.join(uploadDir, file.originalname), file.buffer);
 
-    const content = file.buffer;
-    const sha256 = createHash('sha256').update(content).digest('hex');
-
-    // Écrire sur le disque
-    const siteDir = path.join(config.uploads.sitesDir, siteId);
-    const fullPath = path.join(siteDir, normalizedPath);
-    fs.mkdirSync(path.dirname(fullPath), { recursive: true });
-    fs.writeFileSync(fullPath, content);
-
-    // Supprimer l'ancien fichier s'il existe au même chemin
-    const existing = await models.SiteFile.findOne({
-        where: { site_id: siteId, path: normalizedPath },
-    });
-    if (existing) {
-        await existing.destroy();
-    }
-
-    const newFile = await models.SiteFile.create({
+    const sha256 = crypto.createHash('sha256').update(file.buffer).digest('hex');
+    return models.SiteFile.create({
         site_id: siteId,
-        path: normalizedPath,
-        content,
+        path: filePath,
+        content: file.buffer,
         mime_type: file.mimetype,
-        size_bytes: content.length,
+        size_bytes: file.size,
         sha256,
     });
-
-    return {
-        id: newFile.id,
-        path: newFile.path,
-        mimeType: newFile.mime_type,
-        sizeBytes: newFile.size_bytes,
-    };
 }
 
-/**
- * Supprime un fichier d'un site
- */
-async function deleteSiteFile(siteId, fileId) {
-    const file = await models.SiteFile.findOne({
-        where: { id: fileId, site_id: siteId },
-    });
+async function deleteFile(siteId, fileId) {
+    const file = await models.SiteFile.findOne({ where: { id: fileId, site_id: siteId } });
     if (!file) throw new NotFoundError('Fichier');
 
-    // Supprimer du disque
-    const siteDir = path.join(config.uploads.sitesDir, siteId);
-    const fullPath = path.join(siteDir, file.path);
-    if (fs.existsSync(fullPath)) {
-        fs.unlinkSync(fullPath);
-    }
+    const uploadDir = path.join(config.uploads.sitesDir, siteId);
+    const fullPath = path.join(uploadDir, file.path);
+    if (fs.existsSync(fullPath)) fs.unlinkSync(fullPath);
 
     await file.destroy();
-
     return { success: true };
 }
 
-/**
- * Prévisualisation d'un site (HTML rendu)
- */
+async function deploySite(siteId, networkIds, domains) {
+    const site = await models.Site.findByPk(siteId);
+    if (!site) throw new NotFoundError('Site');
+    if (!Array.isArray(networkIds) || networkIds.length === 0) {
+        throw new ValidationError([{ field: 'networkIds', message: 'Au moins un réseau requis' }]);
+    }
+
+    const tx = await getSequelize().transaction();
+    try {
+        for (let i = 0; i < networkIds.length; i++) {
+            const networkId = networkIds[i];
+            let domain = domains?.[i] || `${site.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.lab`;
+            domain = domain.trim().toLowerCase();
+
+            if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/.test(domain)) {
+                throw new ValidationError([{ field: `domains[${i}]`, message: `Domaine invalide: ${domain}` }]);
+            }
+
+            const existing = await models.SiteDeployment.findOne({
+                where: { domain, deployed: true, site_id: { [Op.ne]: siteId } },
+                transaction: tx,
+            });
+            if (existing) {
+                throw new ValidationError([{ field: `domains[${i}]`, message: `Domaine ${domain} déjà utilisé` }]);
+            }
+
+            await models.SiteDeployment.upsert({
+                site_id: siteId,
+                network_id: networkId,
+                domain,
+                deployed: true,
+                deployed_at: new Date(),
+            }, { transaction: tx });
+        }
+
+        await tx.commit();
+        require('../middleware/siteRenderer').invalidateCache();
+        await siteDeployer.applyDeployments();
+        logger.info(`Site ${siteId} déployé sur ${networkIds.length} réseau(x)`);
+        return await getSite(siteId);
+    } catch (err) {
+        await tx.rollback();
+        throw err;
+    }
+}
+
+async function undeploySite(siteId, networkIds) {
+    const site = await models.Site.findByPk(siteId);
+    if (!site) throw new NotFoundError('Site');
+
+    const tx = await getSequelize().transaction();
+    try {
+        const where = { site_id: siteId };
+        if (Array.isArray(networkIds) && networkIds.length > 0) {
+            where.network_id = { [Op.in]: networkIds };
+        }
+
+        await models.SiteDeployment.update({ deployed: false, deployed_at: null }, { where, transaction: tx });
+
+        await tx.commit();
+        require('../middleware/siteRenderer').invalidateCache();
+        await siteDeployer.applyDeployments();
+        return { success: true };
+    } catch (err) {
+        await tx.rollback();
+        throw err;
+    }
+}
+
 async function previewSite(siteId) {
     const site = await models.Site.findByPk(siteId, {
-        include: [
-            { model: models.SiteTemplate, as: 'template' },
-            { model: models.SiteConfig, as: 'config' },
-        ],
+        include: [{ model: models.SiteConfig, as: 'config' }],
     });
-
     if (!site) throw new NotFoundError('Site');
 
     if (site.mode === 'upload') {
-        // Retourner le contenu de l'entry point
-        const entryFile = await models.SiteFile.findOne({
-            where: { site_id: siteId, path: '/' + site.entry_point },
-        });
-        if (!entryFile) {
-            return { html: '<html><body><h1>Entry point introuvable</h1></body></html>' };
+        const indexPath = path.join(config.uploads.sitesDir, siteId, site.entry_point || 'index.html');
+        if (!fs.existsSync(indexPath)) {
+            return { html: '<!DOCTYPE html><html><body><h1>Aucun contenu</h1></body></html>' };
         }
-        return { html: entryFile.content.toString('utf-8') };
+        return { html: fs.readFileSync(indexPath, 'utf-8') };
     }
 
-    // Mode config : rendre le template
-    return { html: renderSiteFromConfig(site) };
-}
-
-/**
- * Rendu HTML depuis la config (mode config)
- */
-function renderSiteFromConfig(site) {
-    const template = site.template;
-    const cfg = site.config;
-
-    if (!template) {
-        // Pas de template : HTML minimal
-        return `<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <title>${escapeHtml(cfg?.title || site.name)}</title>
-    <style>${cfg?.custom_css || ''}</style>
-</head>
-<body>
-    ${cfg?.body_content || '<h1>' + escapeHtml(cfg?.title || site.name) + '</h1>'}
-    <script>${cfg?.custom_js || ''}</script>
-</body>
-</html>`;
+    if (!site.template_id || !templateService.templateExists(site.template_id)) {
+        return { html: '<!DOCTYPE html><html><body><h1>Template introuvable</h1></body></html>' };
     }
 
-    // Remplacer les placeholders du template
-    let html = template.html_template;
-    const variables = cfg?.variables_json || {};
-
-    // Variables explicites
-    html = html.replace(/\{\{title\}\}/g, escapeHtml(cfg?.title || site.name));
-    html = html.replace(/\{\{meta_description\}\}/g, escapeHtml(cfg?.meta_description || ''));
-    html = html.replace(/\{\{custom_head\}\}/g, cfg?.custom_head || '');
-    html = html.replace(/\{\{body_content\}\}/g, cfg?.body_content || '');
-    html = html.replace(/\{\{css\}\}/g, cfg?.custom_css || template.css_template || '');
-    html = html.replace(/\{\{js\}\}/g, cfg?.custom_js || template.js_template || '');
-
-    // Variables du schema
-    for (const [key, value] of Object.entries(variables)) {
-        const regex = new RegExp(`\\{\\{${key}\\}\\}`, 'g');
-        html = html.replace(regex, escapeHtml(String(value)));
-    }
-
-    return html;
-}
-
-function escapeHtml(str) {
-    return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
+    const variables = parseVariables(site.config?.variables_json);
+    const result = templateRenderer.renderEntry(site.template_id, variables);
+    return { html: result.buffer.toString('utf-8') };
 }
 
 module.exports = {
@@ -473,11 +461,10 @@ module.exports = {
     createSite,
     updateSite,
     deleteSite,
-    uploadSiteArchive,
-    uploadSiteFile,
-    deleteSiteFile,
+    uploadArchive,
+    uploadFile,
+    deleteFile,
+    deploySite,
+    undeploySite,
     previewSite,
-    renderSiteFromConfig,
-    MAX_SITES_PER_NETWORK,
-    MAX_FILES_PER_SITE,
 };

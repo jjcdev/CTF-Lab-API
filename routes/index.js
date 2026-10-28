@@ -5,6 +5,7 @@
 
 const authRoutes = require('./auth');
 const userRoutes = require('./users');
+const membershipRoutes = require('./membership'); // DOIT être avant teamRoutes
 const teamRoutes = require('./teams');
 const challengeRoutes = require('./challenges');
 const scoreboardRoutes = require('./scoreboard');
@@ -12,42 +13,24 @@ const systemRoutes = require('./system');
 const adminRoutes = require('./admin');
 
 function mountRoutes(app) {
-    // ============================================
-    // ROUTES PUBLIQUES
-    // ============================================
+    // 1. ROUTES PUBLIQUES & AUTH
     app.use('/api/v1/auth', authRoutes);
-
-    // ============================================
-    // ROUTES SYSTÈME (publiques + admin)
-    // ============================================
     app.use('/api/v1/system', systemRoutes);
 
-    // ============================================
-    // ROUTES UTILISATEUR (authentifiées)
-    // ============================================
+    // 2. ROUTES UTILISATEUR
     app.use('/api/v1/users', userRoutes);
 
-    // ============================================
-    // ROUTES ÉQUIPES
-    // ============================================
+    // 3. ROUTES ÉQUIPES (L'ordre est CRUCIAL : membership avant teams)
+    app.use('/api/v1/teams', membershipRoutes);
     app.use('/api/v1/teams', teamRoutes);
 
-    // ============================================
-    // ROUTES CHALLENGES
-    // ============================================
+    // 4. ROUTES CHALLENGES & SCOREBOARD
     app.use('/api/v1/challenges', challengeRoutes);
-
-    // ============================================
-    // ROUTES SCOREBOARD
-    // ============================================
     app.use('/api/v1/scoreboard', scoreboardRoutes);
 
-    // ============================================
-    // ROUTES ADMIN (protégées par adminKey + JWT)
-    // ============================================
+    // 5. ROUTES ADMIN (protégées par requireAdminAccess)
     app.use('/api/v1/admin', adminRoutes);
-    app.use('/api/v1/teams', teamRoutes);
-    // Log du montage
+
     const logger = require('../lib/logger');
     logger.info('✓ Toutes les routes montées sous /api/v1');
 }

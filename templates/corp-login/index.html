@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{company_name}} — Connexion</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:linear-gradient(135deg,#0a1628,#1a2d4d);min-height:100vh;display:flex;align-items:center;justify-content:center;color:#e3ebf5;padding:20px}
+.card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:40px 32px;width:100%;max-width:380px;backdrop-filter:blur(8px)}
+.brand{font-size:24px;font-weight:700;color:#fff;text-align:center;margin-bottom:8px;letter-spacing:-.5px}
+.tagline{font-size:13px;color:#7f95b3;text-align:center;margin:0 0 32px}
+form{display:flex;flex-direction:column;gap:16px}
+label{font-size:12px;color:#95a9c4;display:flex;flex-direction:column;gap:6px;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+input{padding:11px 14px;border:1px solid rgba(255,255,255,.1);background:rgba(0,0,0,.3);border-radius:6px;color:#fff;font-size:14px;font-family:inherit}
+input:focus{outline:none;border-color:#4a90e2;background:rgba(0,0,0,.5)}
+button{padding:12px;background:#4a90e2;color:#fff;border:none;border-radius:6px;font-size:14px;font-weight:600;cursor:pointer;margin-top:8px}
+button:hover{background:#357abd}
+.build{text-align:center;font-size:10px;color:#4a5a7a;margin:24px 0 0;font-family:monospace}
+footer{text-align:center;font-size:11px;color:#4a5a7a;margin-top:24px}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="brand">{{company_name}}</div>
+  <p class="tagline">{{tagline}}</p>
+  <form method="POST" action="{{login_action}}">
+    <label>Identifiant<input name="username" type="text" required></label>
+    <label>Mot de passe<input name="password" type="password" required></label>
+    <button type="submit">{{submit_text}}</button>
+  </form>
+  <p class="build">{{build_info}}</p>
+</div>
+<footer>{{footer_text}}</footer>
+</body>
+</html>

@@ -39,7 +39,7 @@
 
 ### 1.1 Nom de la plateforme
 
-L'interface porte par défaut le nom **CTF-AirGapped**. Ce nom est récupéré dynamiquement depuis le backend afin qu'il puisse être modifié sans redéploiement du frontend. Deux sources sont prévues : la réponse de `GET /health` et la réponse de `GET /admin/settings`, avec un champ complémentaire à prévoir côté API. En l'absence de ces champs, le frontend retombe sur la valeur par défaut. Le nom est stocké dans un contexte système et réutilisé partout : navbar, titre d'onglet navigateur, footer, pages d'authentification, page publique.
+L'interface porte par défaut le nom **CTF-Lab**. Ce nom est récupéré dynamiquement depuis le backend afin qu'il puisse être modifié sans redéploiement du frontend. Deux sources sont prévues : la réponse de `GET /health` et la réponse de `GET /admin/settings`, avec un champ complémentaire à prévoir côté API. En l'absence de ces champs, le frontend retombe sur la valeur par défaut. Le nom est stocké dans un contexte système et réutilisé partout : navbar, titre d'onglet navigateur, footer, pages d'authentification, page publique.
 
 ### 1.2 Identité visuelle
 
@@ -339,7 +339,7 @@ Détails de la vue Montagne :
 
 Détails du classement compact :
 
-- Liste des dix premières équipes avec logo, nom, points et badge premier sang.
+- Liste des dix premières équipes avec logo, nom, points et badge Premier rang.
 - Rafraîchissement automatique à intervalle régulier.
 - Chaque ligne est cliquable vers la page de l'équipe.
 
@@ -403,7 +403,7 @@ Icônes associées : cloche, coche, croix, enveloppe, trophée, cadenas ouvert, 
 
 ### 10.3 Page des soumissions
 
-- Tableau listant les soumissions : challenge, date, statut, points, premier sang.
+- Tableau listant les soumissions : challenge, date, statut, points, Premier rang.
 - Tri par date décroissante par défaut.
 - Chaque ligne mène à la page du challenge correspondant.
 
@@ -485,11 +485,11 @@ Détails :
 - Le contexte et les instructions sont masqués si le challenge est verrouillé, avec affichage des prérequis.
 - La cible réseau affiche le domaine, l'IP et le port, avec un bouton pour ouvrir dans un nouvel onglet.
 - Les contraintes d'équipe affichent les règles de composition et un bouton de démarrage si la composition est valide.
-- Le formulaire de soumission affiche un retour immédiat en vert ou rouge, avec secousse en cas d'erreur, compte à rebours en cas de limite de débit, et animation spéciale pour le premier sang.
+- Le formulaire de soumission affiche un retour immédiat en vert ou rouge, avec secousse en cas d'erreur, compte à rebours en cas de limite de débit, et animation spéciale pour le Premier rang.
 - Les indices non débloqués affichent un bouton de déverrouillage avec confirmation, puis une révélation progressive du texte.
 - Les pièces jointes sont téléchargeables individuellement.
 - Si un rendu de fichier est requis, une zone de dépôt permet l'envoi multipart avec affichage de l'empreinte et de la taille.
-- La liste des solves affiche les équipes ayant résolu, avec mise en avant du premier sang.
+- La liste des solves affiche les équipes ayant résolu, avec mise en avant du Premier rang.
 
 Icônes associées : cible, ampoule, trombone, drapeau, horloge, personnes, cadenas, cadenas ouvert, téléchargement, téléversement, trophée.
 
@@ -564,13 +564,13 @@ Performance :
 
 - Tableau paginé avec rang, équipe (logo et nom), membres, points, nombre de solves, nombre de premiers sangs, barre de progression.
 - Chaque ligne mène à la page de l'équipe.
-- Badge visuel pour les équipes ayant réalisé au moins un premier sang.
+- Badge visuel pour les équipes ayant réalisé au moins un Premier rang.
 
 ### 14.4 Carte détaillée d'une équipe
 
 - Carte affichant rang, points et liste des solves triés par date.
 
-Icônes associées : trophée, médaille, barre de progression, étoile, goutte pour le premier sang.
+Icônes associées : trophée, médaille, barre de progression, étoile, goutte pour le Premier rang.
 
 ---
 

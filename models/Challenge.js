@@ -1,9 +1,7 @@
 const { DataTypes } = require('sequelize');
 const { getSequelize } = require('../config/database');
 const { generateId, PREFIXES } = require('../lib/ids');
-
 const sequelize = getSequelize();
-
 const Challenge = sequelize.define('Challenge', {
     id: { type: DataTypes.TEXT, primaryKey: true, defaultValue: () => generateId(PREFIXES.CHALLENGE) },
     title: { type: DataTypes.TEXT, allowNull: false },
@@ -21,10 +19,6 @@ const Challenge = sequelize.define('Challenge', {
     flag_config_json: { type: DataTypes.TEXT, allowNull: false, get() { const raw = this.getDataValue('flag_config_json'); return raw ? JSON.parse(raw) : null; }, set(v) { this.setDataValue('flag_config_json', JSON.stringify(v)); } },
     team_constraints_json: { type: DataTypes.TEXT, allowNull: true, get() { const raw = this.getDataValue('team_constraints_json'); return raw ? JSON.parse(raw) : null; }, set(v) { this.setDataValue('team_constraints_json', JSON.stringify(v)); } },
     prerequisites_json: { type: DataTypes.TEXT, allowNull: true, get() { const raw = this.getDataValue('prerequisites_json'); return raw ? JSON.parse(raw) : null; }, set(v) { this.setDataValue('prerequisites_json', JSON.stringify(v)); } },
-    published_at: { type: DataTypes.DATE, allowNull: true },
-}, {
-    tableName: 'challenges',
-    indexes: [{ fields: ['status'] }, { fields: ['order_index'] }, { fields: ['category'] }, { fields: ['calculated_level'] }],
-});
-
+    published_at: { type: DataTypes.DATE, allowNull: true }
+}, { tableName: 'challenges', indexes: [{ fields: ['status'] }, { fields: ['order_index'] }, { fields: ['category'] }, { fields: ['calculated_level'] }] });
 module.exports = Challenge;
